@@ -6,6 +6,7 @@
 用法：
     python download_models.py            # 下载缺失或损坏的模型文件
     python download_models.py --check    # 只校验，不下载
+    python download_models.py --android  # 只准备 Android 流式识别资源
     python download_models.py --source huggingface
 """
 from __future__ import annotations
@@ -123,13 +124,17 @@ def download_one(repo: str, remote: str, local: Path, size: int, sha: str, sourc
 def main() -> int:
     parser = argparse.ArgumentParser(description="下载 / 校验星愿提词的本地语音模型")
     parser.add_argument("--check", action="store_true", help="只校验现有文件，不下载")
+    parser.add_argument("--android", action="store_true", help="只准备 Android 包内使用的流式模型")
     parser.add_argument("--source", choices=["mirror", "huggingface"], default="mirror", help="首选下载源（默认 hf-mirror）")
     args = parser.parse_args()
     sources = ["mirror", "huggingface"] if args.source == "mirror" else ["huggingface", "mirror"]
 
     all_ok = True
+    destination = ROOT / "android/app/src/main/assets" if args.android else ROOT
     for repo, remote, rel, size, sha in MODELS:
-        local = ROOT / rel
+        if args.android and repo != STREAM_REPO:
+            continue
+        local = destination / rel
         ok = is_valid(local, size, sha)
         if ok:
             print(f"✓ 已存在且校验通过：{rel}")
@@ -145,9 +150,9 @@ def main() -> int:
             all_ok = False
 
     if all_ok:
-        print("\n全部模型文件完整，可以运行：python server.py --open")
+        print("\nAndroid 离线模型校验通过" if args.android else "\n全部模型文件完整，可以运行：python server.py --open")
         return 0
-    print("\n部分模型文件未就绪，请检查网络后重试，或手动从 Hugging Face 下载后放入 models/ 对应目录。")
+    print(f"\n部分模型文件未就绪，请检查网络后重试，或手动下载后放入 {destination / 'models'} 对应目录。")
     return 1
 
 

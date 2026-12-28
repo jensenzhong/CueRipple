@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">梦之提词</string>
+    <string name="access_voice_name">梦之提词 · 无障碍语音悬浮</string>
+    <string name="access_voice_description">在其他应用上方显示可拖动的提词窗。手动启动语音悬浮并允许麦克风后，在本机识别朗读，尝试与相机同时收音。系统静音时保持等待，恢复后继续。暂停、关闭悬浮窗或熄屏即停止收音。不读取屏幕内容、不模拟操作、不保存悬浮录音、不上传数据。</string>
+    <string name="overlay_guide">线 %1$d%%</string>
+    <string name="overlay_speed">速 %1$d</string>
+    <string name="overlay_percent">%1$d%%</string>
+</resources>
