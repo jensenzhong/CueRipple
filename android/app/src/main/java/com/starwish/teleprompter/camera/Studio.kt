@@ -4,14 +4,12 @@ import android.app.Application
 import android.net.Uri
 import androidx.camera.video.*
 import androidx.compose.runtime.*
-import androidx.core.content.ContextCompat
 import com.starwish.teleprompter.data.ScriptDatabase
 import com.starwish.teleprompter.speech.*
 import kotlinx.coroutines.*
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal enum class Phase { LOADING, IDLE, STARTING, PRACTICE, RECORDING, SAVING, FAILED }
+internal enum class Phase { LOADING, IDLE, COUNTDOWN, STARTING, PRACTICE, RECORDING, SAVING, FAILED }
 
 /** The main thread owns transitions. Shutdown waits for any in-flight recording to be published. */
 internal class Studio(private val app: Application, id: String) {
@@ -20,7 +18,7 @@ internal class Studio(private val app: Application, id: String) {
     var script by mutableStateOf("")
         private set
     private var stopFlag = AtomicBoolean()
-    private var recording: Recording? = null
+    private var recording: VideoSegment? = null
     private var pending: Take? = null
     private var shutdown = false
     private var job: Job? = null
@@ -31,6 +29,14 @@ internal class Studio(private val app: Application, id: String) {
     var heard by mutableStateOf("")
         private set
     var notice by mutableStateOf("正在加载离线语音模型…")
+    var segment by mutableStateOf(Segment())
+        private set
+    var remaining by mutableIntStateOf(0)
+        private set
+    private var keepPlace = false
+    private var interrupted = false
+    var meter by mutableStateOf<Meter?>(null)
+        private set
     var seconds by mutableLongStateOf(0)
         private set
     var savedUri by mutableStateOf<Uri?>(null)
@@ -53,97 +59,75 @@ internal class Studio(private val app: Application, id: String) {
         }
     }
 
-    fun start(video: VideoCapture<Recorder>?) {
+    fun start(video: VideoCapture<Recorder>?, countdown: Int = 0, volume: Int = 100) {
         if (phase != Phase.IDLE || canRetry || shutdown) return
         val voice = engine ?: return
         val stop = AtomicBoolean(false)
         stopFlag = stop
-        phase = Phase.STARTING
+        keepPlace = false
+        interrupted = false
+        remaining = if (video == null) 0 else countdown
+        phase = if (remaining > 0) Phase.COUNTDOWN else Phase.STARTING
+        meter = null
         seconds = 0
-        offset = 0
+        offset = segment.offset
         heard = ""
-        notice = "正在打开麦克风…"
+        notice = ""
         job = scope.launch {
-            val clock = AudioTiming()
-            var fallback = 0L
-            val finished = CompletableDeferred<VideoRecordEvent.Finalize>()
-            var startupTimeout: Job? = null
-            var timedOut = false
-            val base = "take-${java.util.UUID.randomUUID()}"
-            val clip = File(app.cacheDir, "$base.mp4")
-            val audio = if (video == null) null else File(app.cacheDir, "$base.pcm")
+            while (remaining > 0) {
+                delay(1000)
+                remaining--
+            }
+            phase = Phase.STARTING
+            notice = "正在打开麦克风…"
+            if (video != null) savedUri = null
+            val startPosition = SpeechPosition(offset)
+            val videoPart = video?.let { VideoSegment(app, it, stop, segment.number, volume) }
+            recording = videoPart
             try {
-                withContext(Dispatchers.Default) {
-                    voice.listen(script, audio, stop, onReady = { firstAudioNs ->
-                        clock.audioStartNs = firstAudioNs
-                        if (video == null) {
-                            phase = Phase.PRACTICE
-                            notice = "正在试读 · 仅在本机识别"
-                        } else {
-                            val output = FileOutputOptions.Builder(clip).build()
-                            fallback = System.nanoTime()
-                            // Intentionally no withAudioEnabled(): only AudioRecord opens the mic.
-                            recording = video.output.prepareRecording(app, output)
-                                .start(ContextCompat.getMainExecutor(app)) { event ->
-                                    val duration = event.recordingStats.recordedDurationNanos
-                                    when (event) {
-                                        is VideoRecordEvent.Start -> if (!stop.get()) {
-                                            fallback = System.nanoTime()
-                                            phase = Phase.RECORDING
-                                            notice = "录制中 · 语音跟随"
-                                        }
-                                        is VideoRecordEvent.Status -> {
-                                            clock.observe(System.nanoTime(), duration)
-                                            if (!stop.get()) seconds = duration / 1_000_000_000L
-                                        }
-                                        is VideoRecordEvent.Finalize -> {
-                                            stop.set(true)
-                                            finished.complete(event)
-                                        }
-                                    }
+                try {
+                    withContext(Dispatchers.Default) {
+                        voice.listen(script, videoPart?.audio, stop, position = startPosition, camera = app,
+                            onMeter = {
+                                meter = it
+                                if (it.input.waiting) interrupted = true
+                            }, onReady = { firstAudioNs, rate ->
+                                if (videoPart == null) {
+                                    phase = Phase.PRACTICE
+                                    notice = "正在试读 · 仅在本机识别"
+                                } else {
+                                    videoPart.start(scope, firstAudioNs, rate, onStart = {
+                                        phase = Phase.RECORDING
+                                        notice = "录制中 · 语音跟随"
+                                    }, onSeconds = { seconds = it })
                                 }
-                            startupTimeout = scope.launch {
-                                delay(10_000)
-                                if (!stop.get() && phase == Phase.STARTING) {
-                                    timedOut = true
-                                    stop()
+                            }, onText = { position, partial ->
+                                if (!stop.get()) {
+                                    offset = position
+                                    heard = partial
                                 }
-                            }
-                        }
-                    }, onText = { position, partial ->
-                        if (!stop.get()) {
-                            offset = position
-                            heard = partial
-                        }
-                    })
+                            })
+                    }
+                } catch (e: Exception) {
+                    // A microphone/decoder failure can leave a playable portion on disk.
+                    if (e is CancellationException || videoPart?.started != true) throw e
+                    interrupted = true
                 }
-                if (recording == null) {
+                if (videoPart?.started != true) {
                     notice = if (video == null) "试读结束" else "已取消录制"
                 } else {
                     phase = Phase.SAVING
                     notice = "正在合成声音和画面…"
-                    recording?.stop()
-                    val result = withTimeout(15000) { finished.await() }
-                    check(!timedOut) { "相机启动超时，请换个镜头再试" }
-                    check(!result.hasError() || result.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE ||
-                        result.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) {
-                        if (result.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "存储空间不足" else "录像中断（${result.error}）"
-                    }
-                    check(clip.length() > 0 && audio != null && audio.length() > 0) { "录制过短" }
-                    pending = Take(clip, audio, clock.trimBytes(fallback))
+                    pending = videoPart.finish()
+                    interrupted = interrupted || videoPart.interrupted
                     publish()
                 }
             } catch (e: Exception) {
                 notice = "操作未完成 · ${e.message ?: "请检查相机和麦克风权限"}"
             } finally {
-                startupTimeout?.cancel()
                 stop.set(true)
-                recording?.close()
+                videoPart?.close()
                 recording = null
-                if (pending == null) {
-                    clip.delete()
-                    audio?.delete()
-                }
                 phase = Phase.IDLE
             }
         }
@@ -154,7 +138,13 @@ internal class Studio(private val app: Application, id: String) {
         canRetry = false
         try {
             savedUri = withContext(Dispatchers.IO) { saveToGallery(app.contentResolver, take) }
-            notice = "视频已保存到系统相册"
+            val next = segment.afterSave(keepPlace, offset)
+            notice = when {
+                interrupted -> "第${take.part}段已保存，录制曾中断或静音，请回放检查"
+                keepPlace -> "第${take.part}段已保存 · 可从当前句继续"
+                else -> "第${take.part}段已保存到系统相册"
+            }
+            segment = next
             take.discard()
             pending = null
         } catch (e: Exception) {
@@ -173,7 +163,28 @@ internal class Studio(private val app: Application, id: String) {
         }
     }
 
+    fun pauseSegment() {
+        if (phase != Phase.RECORDING) return
+        keepPlace = true
+        stop()
+    }
+
+    fun finishSeries() {
+        if (phase != Phase.IDLE || canRetry) return
+        segment = Segment()
+        offset = 0
+        heard = ""
+        notice = "已结束分段 · 新录制将从头开始"
+    }
+
     fun stop() {
+        if (phase == Phase.COUNTDOWN) {
+            job?.cancel()
+            remaining = 0
+            phase = Phase.IDLE
+            notice = "已取消倒计时"
+            return
+        }
         if (phase == Phase.STARTING || phase == Phase.PRACTICE || phase == Phase.RECORDING) {
             stopFlag.set(true)
             recording?.stop()

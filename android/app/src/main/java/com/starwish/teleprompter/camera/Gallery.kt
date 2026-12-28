@@ -6,12 +6,11 @@ import android.media.*
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import com.starwish.teleprompter.speech.SAMPLE_RATE
 import java.io.File
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
 
-internal data class Take(val video: File, val pcm: File, val skipBytes: Long) {
+internal data class Take(val video: File, val pcm: File, val skipBytes: Long, val rate: Int, val part: Int, val volume: Int) {
     fun discard() {
         video.delete()
         pcm.delete()
@@ -20,7 +19,7 @@ internal data class Take(val video: File, val pcm: File, val skipBytes: Long) {
 
 internal fun saveToGallery(resolver: ContentResolver, take: Take): Uri {
     val values = ContentValues().apply {
-        put(MediaStore.Video.Media.DISPLAY_NAME, "梦之提词_${System.currentTimeMillis()}.mp4")
+        put(MediaStore.Video.Media.DISPLAY_NAME, "梦之提词_${System.currentTimeMillis()}_第${take.part}段.mp4")
         put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
         if (Build.VERSION.SDK_INT >= 29) {
             put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/梦之提词")
@@ -95,9 +94,9 @@ private fun mux(take: Take, output: FileDescriptor) {
 
 // Encode the same mono PCM fed to Sherpa. Keep memory bounded for long takes.
 private fun encodeAudio(take: Take, start: (MediaFormat) -> Unit, write: (ByteBuffer, MediaCodec.BufferInfo) -> Unit) {
-    val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, 1).apply {
+    val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, take.rate, 1).apply {
         setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-        setInteger(MediaFormat.KEY_BIT_RATE, 48000)
+        setInteger(MediaFormat.KEY_BIT_RATE, if (take.rate >= 44100) 128000 else 48000)
     }
     val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
     try {
@@ -119,8 +118,9 @@ private fun encodeAudio(take: Take, start: (MediaFormat) -> Unit, write: (ByteBu
                         buffer.clear()
                         buffer.limit(minOf(buffer.capacity(), 4096))
                         val count = input.channel.read(buffer)
+                        if (count > 0) applyVolume(buffer, count, take.volume)
                         end = count < 0
-                        codec.queueInputBuffer(index, 0, maxOf(0, count), pcmTimeUs(consumed),
+                        codec.queueInputBuffer(index, 0, maxOf(0, count), pcmTimeUs(consumed, take.rate),
                             if (end) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                         consumed += maxOf(0, count)
                         idle = 0

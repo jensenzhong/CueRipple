@@ -4,15 +4,15 @@
 
 在相机或直播应用上方看稿，或用应用内相机边录边读。稿件、语音识别和跟读对齐均在本机处理。
 
-[Android 预览版](https://github.com/jensenzhong/mengzhi-teleprompter/releases) · [操作与构建说明](android/README.md) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+[Android Alpha 10](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0-alpha10) · [操作与构建说明](android/README.md) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
 | 使用场景 | 功能 |
 | --- | --- |
-| 悬浮提词 | 语音跟随、匀速滚动、拖动与缩放、阅读线、点字定位 |
-| 语音拍摄 | 前后镜头、镜像、变焦、美颜、本地录制与保存 |
+| 悬浮提词 | 标准、沉浸与歌词小窗，语音跟随、匀速滚动、拖动与缩放、阅读线、点字定位 |
+| 语音拍摄 | 试读调音、自动沉浸、点按对焦、前后镜头、镜像、变焦、美颜、画质与帧率、倒计时、分段续录 |
 | 稿件管理 | 手机编辑、自动保存、搜索、导入 TXT、Markdown 和 DOCX |
 
-**首次使用**　从 Releases 选择 ARM64 预览包。先试读示例稿，再进行录制。增强语音悬浮需要主动开启无障碍服务，默认关闭。第三方相机可能独占麦克风，请先试录并回放确认人声。需要同时录音与跟读时可选「语音拍摄」。
+**首次使用**　从 Releases 选择 ARM64 预览包。试读时调整音量和阅读线，开拍时自动隐藏调节栏。点「分段保存」生成独立视频，下一段沿用跟读位置。增强语音悬浮需要主动开启无障碍服务，默认关闭。第三方相机可能独占麦克风，请先试录并回放确认人声。需要同时录音与跟读时可选「语音拍摄」。
 
 **从源码构建**　在仓库根目录运行 `python download_models.py --android --source huggingface`，再用 Android Studio 打开 `android`。模型按原始哈希校验，预览 APK 内置模型。构建配置、测试命令与权限说明见 [Android 文档](android/README.md)。
 
