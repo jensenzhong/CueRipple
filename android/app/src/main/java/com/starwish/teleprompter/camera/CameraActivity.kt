@@ -13,22 +13,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
-import androidx.camera.core.Camera
-import androidx.camera.core.CameraEffect
-import androidx.camera.core.MirrorMode
-import androidx.camera.core.AspectRatio
-import androidx.camera.core.UseCaseGroup
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.media3.effect.Media3Effect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.*
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -52,8 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -65,8 +49,6 @@ class CameraActivity : ComponentActivity() {
 
     private lateinit var studio: Studio
     private var cameraAllowed by mutableStateOf(false)
-    private var cameraError by mutableStateOf("")
-    private var capture by mutableStateOf<VideoCapture<Recorder>?>(null)
     private var front by mutableStateOf(true)
 
     private fun allowed(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -108,124 +90,14 @@ class CameraActivity : ComponentActivity() {
         val prefs = remember { getSharedPreferences("camera_prompt", MODE_PRIVATE) }
         val settings = remember { CaptureOptions(prefs) }
         val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
-        var bound by remember { mutableStateOf<Camera?>(null) }
-        var resolution by remember { mutableStateOf("") }
-        var ratio by remember { mutableFloatStateOf(16f / 9f) }
-        var effectFailed by remember { mutableStateOf(false) }
-        val mirror = front && settings.mirror
-        val beauty = settings.beauty
-        val classic = settings.classic
-        val hd = settings.preferHD
-        LaunchedEffect(effectFailed, studio.phase) {
-            if (effectFailed && studio.phase !in listOf(Phase.STARTING, Phase.RECORDING, Phase.SAVING)) {
-                settings.setBeautyLevel(0)
-                effectFailed = false
-            }
-        }
-        LaunchedEffect(bound, settings.zoom, mirror, classic, hd, beauty) {
-            val current = bound ?: return@LaunchedEffect
-            val info = current.cameraInfo.zoomState.value ?: return@LaunchedEffect
-            val value = settings.zoom.coerceIn(info.minZoomRatio, info.maxZoomRatio)
-            settings.zoom = value
-            val result = current.cameraControl.setZoomRatio(value)
-            result.addListener({
-                if (bound === current && settings.zoom == value && runCatching { result.get() }.isFailure) {
-                    settings.zoom = current.cameraInfo.zoomState.value?.zoomRatio ?: 1f
-                }
-            }, ContextCompat.getMainExecutor(this@CameraActivity))
-        }
-        val view = remember { PreviewView(this).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
+        val session = rememberCameraSession(this, studio, settings, front, cameraAllowed)
+        val view = session.preview
+        val capture = session.capture
+        val cameraError = if (cameraAllowed) session.error else "未授权相机，仍可语音试读"
         val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             cameraAllowed = it
-            if (!it) cameraError = "未授权相机，仍可语音试读"
         }
         LaunchedEffect(Unit) { if (!cameraAllowed) requestCamera.launch(CAMERA) }
-        DisposableEffect(front, cameraAllowed, mirror, classic, beauty, hd) {
-            bound = null
-            resolution = ""
-            var effect: Media3Effect? = null
-            capture = null
-            var active = true
-            var provider: ProcessCameraProvider? = null
-            if (cameraAllowed) {
-                val future = ProcessCameraProvider.getInstance(this@CameraActivity)
-                future.addListener({
-                    if (!active) return@addListener
-                    try {
-                        val cameras = future.get()
-                        provider = cameras
-                        val lens = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                        check(cameras.hasCamera(lens)) { "当前镜头不可用，请切换镜头" }
-                        val aspect = if (classic) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9
-                        val order = if (hd) listOf(Quality.HD, Quality.FHD, Quality.SD)
-                            else listOf(Quality.FHD, Quality.HD, Quality.SD)
-                        val quality = QualitySelector.fromOrderedList(order, FallbackStrategy.lowerQualityOrHigherThan(Quality.HD))
-                        if (beauty != 0) {
-                            effect = Media3Effect(applicationContext,
-                                CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE,
-                                ContextCompat.getMainExecutor(this@CameraActivity)) {
-                                if (active) {
-                                    settings.message = "当前镜头美颜不可用，已切回原画"
-                                    effectFailed = true
-                                    if (studio.phase == Phase.RECORDING || studio.phase == Phase.STARTING) studio.stop()
-                                }
-                            }.also { it.setEffects(listOf(SoftSkin(if (beauty == 1) .45f else .82f))) }
-                        }
-                        fun bind(useRatio: Boolean) {
-                            val preview = Preview.Builder().apply {
-                                if (useRatio) {
-                                    val strategy = if (classic) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
-                                        else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-                                    setResolutionSelector(ResolutionSelector.Builder()
-                                        .setAspectRatioStrategy(strategy).build())
-                                }
-                            }.build().apply { surfaceProvider = view.surfaceProvider }
-                            val recorder = Recorder.Builder().setQualitySelector(quality).apply {
-                                if (useRatio) setAspectRatio(aspect)
-                            }.build()
-                            val video = VideoCapture.Builder(recorder).setMirrorMode(
-                                if (mirror) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
-                            ).build()
-                            val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(video)
-                            effect?.let { group.addEffect(it) }
-                            bound = cameras.bindToLifecycle(this@CameraActivity, lens, group.build())
-                            val size = video.resolutionInfo?.resolution
-                            if (size != null) {
-                                val long = maxOf(size.width, size.height)
-                                val short = minOf(size.width, size.height)
-                                ratio = long.toFloat() / short
-                                resolution = "当前画面  $long × $short"
-                            } else ratio = if (classic) 4f / 3f else 16f / 9f
-                            capture = video
-                        }
-                        try {
-                            bind(true)
-                        } catch (invalid: IllegalArgumentException) {
-                            cameras.unbindAll()
-                            if (classic) {
-                                settings.setClassicFrame(false)
-                                settings.message = "当前组合不支持 4:3，已恢复宽屏"
-                                return@addListener
-                            }
-                            bind(false)
-                            settings.message = "已使用镜头支持的画面尺寸"
-                        }
-                        cameraError = ""
-                    } catch (e: Exception) {
-                        if (beauty != 0) {
-                            settings.message = "当前镜头不支持美颜，已切回原画"
-                            settings.setBeautyLevel(0)
-                        } else cameraError = "相机不可用，请切换镜头或检查权限"
-                    }
-                }, ContextCompat.getMainExecutor(this@CameraActivity))
-            }
-            onDispose {
-                active = false
-                provider?.unbindAll()
-                effect?.close()
-            }
-        }
-
         var wantsVideo by remember { mutableStateOf(false) }
         var denied by remember { mutableStateOf(false) }
         var confirmExit by remember { mutableStateOf(false) }
@@ -276,10 +148,8 @@ class CameraActivity : ComponentActivity() {
         val presentation = promptStyle.forCamera(wantsVideo && active)
         val replay = studio.savedUri
         Box(Modifier.fillMaxSize().background(Color(IcePalette.NAVY))) {
-            // CameraX mirrors the front preview by default. Only flip that layer back for non-mirrored takes.
-            AndroidView(factory = { view }, modifier = Modifier.align(Alignment.Center)
-                .aspectRatio(if (portrait) 1f / ratio else ratio)
-                .graphicsLayer { scaleX = if (front && !mirror) -1f else 1f })
+            FocusPreview(session, portrait, flip = front && !settings.mirror,
+                modifier = Modifier.align(Alignment.Center))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = 0.58f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp)) {
@@ -343,7 +213,7 @@ class CameraActivity : ComponentActivity() {
                             }
                         }
                         if (idle || phase == Phase.RECORDING || phase == Phase.STARTING && wantsVideo) {
-                            CameraControls(settings, bound, this@CameraActivity, front, active, idle, resolution, portrait)
+                            CameraControls(settings, session.camera, this@CameraActivity, front, active, idle, session.resolution, portrait)
                         }
                         Spacer(Modifier.height(if (short) 4.dp else 10.dp))
                         when {

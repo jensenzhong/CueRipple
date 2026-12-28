@@ -25,7 +25,13 @@ internal class CaptureOptions(private val prefs: SharedPreferences) {
         private set
     var classic by mutableStateOf(prefs.getBoolean("classic", false))
         private set
-    var preferHD by mutableStateOf(prefs.getBoolean("hd", false))
+    var heights by mutableStateOf(emptyList<Int>())
+    var rates by mutableStateOf(emptyList<Int>())
+    var height by mutableIntStateOf(prefs.getInt("height", if (prefs.getBoolean("hd", false)) 720 else 1080))
+        private set
+    var fps by mutableIntStateOf(prefs.getInt("fps", 0))
+        private set
+    var countdown by mutableIntStateOf(prefs.getInt("countdown", 0))
         private set
     var reset by mutableIntStateOf(0)
         private set
@@ -35,7 +41,9 @@ internal class CaptureOptions(private val prefs: SharedPreferences) {
     fun toggleMirror() { mirror = !mirror; prefs.edit { putBoolean("mirror", mirror) } }
     fun setBeautyLevel(level: Int) { beauty = level; prefs.edit { putInt("beauty", level) } }
     fun setClassicFrame(value: Boolean) { classic = value; prefs.edit { putBoolean("classic", value) } }
-    fun switchQuality() { preferHD = !preferHD; prefs.edit { putBoolean("hd", preferHD) } }
+    fun chooseHeight(value: Int) { height = value; prefs.edit { putInt("height", value) } }
+    fun chooseRate(value: Int) { fps = value; prefs.edit { putInt("fps", value) } }
+    fun chooseDelay(value: Int) { countdown = value; prefs.edit { putInt("countdown", value) } }
     fun resetPrompt() {
         prefs.edit {
             for (key in listOf("wide", "tall", "wideLyrics", "tallLyrics")) for (axis in "XYWH") remove(key + axis)
@@ -67,7 +75,7 @@ internal fun CameraControls(
                 onValueChange = { options.zoom = it }, valueRange = range.minZoomRatio..range.maxZoomRatio,
                 colors = colors, modifier = Modifier.readingGlass(20).padding(horizontal = 16.dp))
         }
-        Row(Modifier.readingGlass(22).fillMaxWidth().height(42.dp),
+        Row(Modifier.width(if (enabled) 440.dp else 76.dp).readingGlass(22).height(42.dp),
             verticalAlignment = Alignment.CenterVertically) {
             @Composable fun RowScope.control(label: String, available: Boolean, action: () -> Unit) {
                 TextButton(onClick = action, enabled = available, modifier = Modifier.weight(1f),
@@ -75,18 +83,18 @@ internal fun CameraControls(
                     Text(label, fontSize = 13.sp, maxLines = 1)
                 }
             }
-            if (front) control(if (options.mirror) "镜像 开" else "镜像 关", enabled) {
+            if (enabled && front) control(if (options.mirror) "镜像 开" else "镜像 关", enabled) {
                 options.message = ""
                 options.toggleMirror()
             }
-            control(listOf("美颜 关", "美颜 轻", "美颜 柔")[options.beauty], enabled) {
+            if (enabled) control(listOf("美颜 关", "美颜 轻", "美颜 柔")[options.beauty], enabled) {
                 options.message = ""
                 options.setBeautyLevel((options.beauty + 1) % 3)
             }
             control(String.format(Locale.ROOT, "%.1f×", options.zoom), canZoom && (enabled || active)) {
                 zoomOpen = !zoomOpen
             }
-            Box(Modifier.weight(1f)) {
+            if (enabled) Box(Modifier.weight(1f)) {
                 TextButton(enabled = enabled, onClick = { menu = true }, modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(0.dp)) { Text("画面 ▾", fontSize = 13.sp) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -97,8 +105,13 @@ internal fun CameraControls(
                         DropdownMenuItem(text = { Text(if (classic == options.classic) "✓  $ratio" else ratio) },
                             onClick = { menu = false; options.message = ""; options.setClassicFrame(classic) })
                     }
-                    DropdownMenuItem(text = { Text(if (options.preferHD) "优先 720p · 切到 1080p" else "优先 1080p · 切到 720p") },
-                        onClick = { menu = false; options.message = ""; options.switchQuality() })
+                    fun done() { menu = false; options.message = "" }
+                    ChoiceRow("画质", options.heights.sorted(), captureHeight(options.height, options.heights),
+                        { if (it == 2160) "4K" else "${it}p" }) { done(); options.chooseHeight(it) }
+                    ChoiceRow("帧率", listOf(0) + options.rates, options.fps,
+                        { if (it == 0) "自动" else it.toString() }) { done(); options.chooseRate(it) }
+                    ChoiceRow("倒计时", listOf(0, 3, 5, 10), options.countdown,
+                        { if (it == 0) "关" else "${it}秒" }) { done(); options.chooseDelay(it) }
                     DropdownMenuItem(text = { Text("恢复 1× 和提词框位置大小") }, onClick = {
                         menu = false
                         zoomOpen = false
@@ -107,6 +120,21 @@ internal fun CameraControls(
                     })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, values: List<Int>, selected: Int, label: (Int) -> String, select: (Int) -> Unit) {
+    if (values.isEmpty()) return
+    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.width(48.dp), fontSize = 13.sp)
+        for (value in values) TextButton(onClick = { select(value) },
+            modifier = Modifier.width(52.dp), contentPadding = PaddingValues(0.dp),
+            colors = ButtonDefaults.textButtonColors(
+                containerColor = if (value == selected) Color(IcePalette.ICE) else Color.Transparent,
+                contentColor = if (value == selected) Color(IcePalette.NAVY) else Color.White)) {
+            Text(label(value), fontSize = 13.sp)
         }
     }
 }
