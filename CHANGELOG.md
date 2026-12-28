@@ -1,6 +1,23 @@
 # 更新日志
 
-本项目采用「主版本 + Release 名称 + Build 编号」命名。当前发布版本为 **V3.5 Release · Build 18**。
+## Android · 梦之提词
+
+### [v1.0.0-alpha09](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0-alpha09) · versionCode 9
+
+- 首次公开 Android 源码，保留上游 Windows 版的提交历史。
+- 加入可选的无障碍语音悬浮、系统静音与无输入提示，收到音频后自动继续跟读。第三方相机并发收音仍需真机验证。
+- 保留本地稿件、DOCX 导入、可调阅读线及应用内拍摄。42 项单元测试通过。
+
+### 早期本机预览版
+
+- Alpha 08 精简安装包，保留离线 Zipformer，合并相机和悬浮窗的部分提词逻辑。
+- Alpha 07 增加镜像、画幅、变焦、美颜与提词框调整。
+
+早期预览版仅有本地构建记录，未补建对应源码标签。
+
+## Windows · 星愿提词
+
+上游桌面版采用「主版本 + Release 名称 + Build 编号」命名。当前版本为 **V3.5 Release · Build 18**。
 
 ## V3.5 Release · Build 18
 

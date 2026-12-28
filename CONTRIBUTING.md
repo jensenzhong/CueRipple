@@ -1,5 +1,13 @@
 # 参与贡献
 
+## 梦之提词 Android
+
+在 `main` 基础上创建功能或修复分支，按独立改动提交。提交前请按 [Android 文档](android/README.md) 运行测试和静态检查。报告问题时附系统版本、App 版本和复现步骤，并隐藏私人稿件、录音和设备标识。
+
+Android 版本以 `android/app/build.gradle.kts` 为准。每次发版递增 `versionCode`，更新 `versionName` 和 [更新日志](CHANGELOG.md)。为通过检查的提交创建带说明的 `v<versionName>` 标签，例如 `v1.0.0-alpha09`。预览版在 GitHub Releases 标记为预发布，附 ARM64 安装包与 SHA-256 校验文件。保留旧标签，修订时发布新版本。签名材料仅在发布者本地保管。
+
+## 星愿提词 Windows
+
 感谢你关注星愿提词。提交 Issue 或 Pull Request 前，请先确认问题可以在本地复现，并尽量附上：
 
 - Windows 版本、应用版本 / Build；

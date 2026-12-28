@@ -1,4 +1,26 @@
-# 星愿提词 · 本地化中文语音跟随提词器
+# 梦之提词 · Android 离线语音提词器
+
+**Android 8+ · ARM64 · 中文离线跟读 · MIT**
+
+在相机或直播应用上方看稿，或用应用内相机边录边读。稿件、语音识别和跟读对齐均在本机处理。
+
+[Android 预览版](https://github.com/jensenzhong/mengzhi-teleprompter/releases) · [操作与构建说明](android/README.md) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+
+| 使用场景 | 功能 |
+| --- | --- |
+| 悬浮提词 | 语音跟随、匀速滚动、拖动与缩放、阅读线、点字定位 |
+| 语音拍摄 | 前后镜头、镜像、变焦、美颜、本地录制与保存 |
+| 稿件管理 | 手机编辑、自动保存、搜索、导入 TXT、Markdown 和 DOCX |
+
+**首次使用**　从 Releases 选择 ARM64 预览包。先试读示例稿，再进行录制。增强语音悬浮需要主动开启无障碍服务，默认关闭。第三方相机可能独占麦克风，请先试录并回放确认人声。需要同时录音与跟读时可选「语音拍摄」。
+
+**从源码构建**　在仓库根目录运行 `python download_models.py --android --source huggingface`，再用 Android Studio 打开 `android`。模型按原始哈希校验，预览 APK 内置模型。构建配置、测试命令与权限说明见 [Android 文档](android/README.md)。
+
+本项目基于北极幸运星 Arctic Lucky Star 的 [星愿提词](https://github.com/ArcticLuckyStar/starwish-teleprompter)，沿用其 [MIT 许可](LICENSE) 并保留上游历史。Android 版复用拼音表并移植跟读对齐算法。模型与依赖的许可见 [Android 第三方说明](android/THIRD_PARTY.md)。
+
+---
+
+## 星愿提词 · Windows 桌面版（上游说明）
 
 **Starwish Teleprompter** · 一款完全运行在本机、面向 Windows 的简体中文语音跟随提词器。
 
