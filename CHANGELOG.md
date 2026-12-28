@@ -2,6 +2,14 @@
 
 ## Android · 梦之提词
 
+### [v1.0.0-alpha10](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0-alpha10) · versionCode 10
+
+- 应用内试读使用标准模式，倒计时和录制自动进入沉浸模式。拍摄和跨应用悬浮都可以切换歌词小窗，保留阅读线与当前位置。
+- 增加点按对焦测光、镜头支持的画质与目标帧率、可取消倒计时。分段独立保存，成功后可从当前进度续录。
+- 试读可查看收音来源、音量条和静音提示，调整成片音量。应用内优先使用手机内置麦克风和 48 kHz 单声道，原音为默认值。
+- 拆分镜头会话、对焦、录像分段、录制控件与麦克风采集。收音或识别中断时尝试保存可用的音视频。
+- 电脑端覆盖模式切换、分段进度、镜像点按位置、画质回退、音量和采样率。手机端拍摄及第三方相机并发收音仍待验证。
+
 ### [v1.0.0-alpha09](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0-alpha09) · versionCode 9
 
 - 首次公开 Android 源码，保留上游 Windows 版的提交历史。
