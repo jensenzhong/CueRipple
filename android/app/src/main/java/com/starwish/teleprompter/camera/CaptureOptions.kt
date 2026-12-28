@@ -38,7 +38,7 @@ internal class CaptureOptions(private val prefs: SharedPreferences) {
     fun switchQuality() { preferHD = !preferHD; prefs.edit { putBoolean("hd", preferHD) } }
     fun resetPrompt() {
         prefs.edit {
-            for (key in listOf("wide", "tall")) for (axis in "XYWH") remove(key + axis)
+            for (key in listOf("wide", "tall", "wideLyrics", "tallLyrics")) for (axis in "XYWH") remove(key + axis)
         }
         reset++
     }

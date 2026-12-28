@@ -19,6 +19,7 @@ import com.starwish.teleprompter.speech.MicInput
 import com.starwish.teleprompter.ui.GlassLevels
 import com.starwish.teleprompter.ui.IcePalette
 import com.starwish.teleprompter.ui.PromptBounds
+import com.starwish.teleprompter.ui.PromptMode
 import com.starwish.teleprompter.ui.ReadingGlass
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -55,7 +56,9 @@ internal class OverlayPanel(
     private var mark = prefs.getInt("mark", 0)
     private var automatic = prefs.getBoolean("automatic", true)
     private var spacing = prefs.getInt("spacing", 152)
-    private var focused = false
+    private var mode = PromptMode.STANDARD
+    private val compact get() = mode != PromptMode.STANDARD
+    private val lyrics get() = mode == PromptMode.LYRICS
     private var opened = true
     var speechPosition = SpeechPosition(offset)
         private set
@@ -75,6 +78,7 @@ internal class OverlayPanel(
     }
     private val window = GlassWindow(access ?: service, panel)
     private val header = row()
+    private val footer = row()
     private val stage = ReadingStage(service, playback, script.text,
         onPause = { pause("已暂停，选好位置后继续") },
         onJump = ::jump,
@@ -136,8 +140,11 @@ internal class OverlayPanel(
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.END
         isClickable = true
-        contentDescription = "拖动移动，点按收起或展开工具栏"
+        contentDescription = "拖动移动，点按切换标准或沉浸模式"
     }
+    // Forward only pointer motion to the existing title drag logic. A tap restores controls.
+    private val lyricTouch = View.OnTouchListener { _, event -> title.onTouchEvent(event) }
+
     private val params = WindowManager.LayoutParams(
         width(), WindowManager.LayoutParams.WRAP_CONTENT,
         if (enhanced) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -213,7 +220,7 @@ internal class OverlayPanel(
         contentDescription = "拖动调整提词框宽高，点按恢复初始大小和位置"
     }
     private val percent = label("0%")
-    private val focusButton = action("收起") { toggleFocus() }
+    private val focusButton = action("沉浸") { toggleFocus() }
     private val ticker = label("听到").apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(11), 0, dp(11), 0)
@@ -274,6 +281,7 @@ internal class OverlayPanel(
 
     fun show() {
         header.addView(title, weighted())
+        header.addView(action("歌词") { selectMode(PromptMode.LYRICS) }, LinearLayout.LayoutParams(dp(46), dp(40)))
         header.addView(focusButton, LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginEnd = dp(4) })
         header.addView(action("") { service.stopSelf() }.apply {
             caption("", R.drawable.ic_close, Color.WHITE)
@@ -310,7 +318,7 @@ internal class OverlayPanel(
         listOf(guideButton, markButton, wrapButton, spacingButton, action("重来") { jump(0) })
             .forEach { layoutTools.addView(it, weighted()) }
         panel.addView(layoutTools)
-        panel.addView(row().apply {
+        panel.addView(footer.apply {
             addView(track, LinearLayout.LayoutParams(0, dp(3), 1f).apply { marginStart = dp(8); marginEnd = dp(6) })
             addView(percent, LinearLayout.LayoutParams(dp(46), dp(36)))
             addView(grip, LinearLayout.LayoutParams(dp(44), dp(36)))
@@ -363,6 +371,7 @@ internal class OverlayPanel(
     fun inputChanged(token: Int, state: MicInput) {
         if (!opened || !playback.updateInput(token, state)) return
         if (state.waiting) {
+            if (lyrics) selectMode(PromptMode.IMMERSIVE)
             // Discard queued speech from before the interruption, including pending UI updates.
             speechPosition.seek(playback.position)
             heard = ""
@@ -381,7 +390,7 @@ internal class OverlayPanel(
         stage.stop()
         playback.blocked(token)
         notice = message
-        focused = false
+        mode = PromptMode.STANDARD
         tuning = false
         resize()
     }
@@ -418,7 +427,7 @@ internal class OverlayPanel(
         pause("已读完")
         complete = true
         progress(1f)
-        focused = false
+        mode = PromptMode.STANDARD
         resize()
     }
 
@@ -442,7 +451,11 @@ internal class OverlayPanel(
     }
 
     private fun toggleFocus() {
-        focused = !focused
+        selectMode(if (compact) PromptMode.STANDARD else PromptMode.IMMERSIVE)
+    }
+
+    private fun selectMode(value: PromptMode) {
+        mode = value
         tuning = false
         resize()
     }
@@ -455,12 +468,17 @@ internal class OverlayPanel(
 
     private fun render() {
         lens.tintLevel = opacity
-        stage.configure(font, guide, automatic, spacing / 100f, mark, speed)
+        stage.configure(if (lyrics) font.coerceIn(17, 22) else font, if (lyrics) 40 else guide,
+            automatic, if (lyrics) 1.4f else spacing / 100f, mark, speed)
+        header.visibility = if (lyrics) View.GONE else View.VISIBLE
+        footer.visibility = if (compact) View.GONE else View.VISIBLE
+        stage.setOnTouchListener(if (lyrics) lyricTouch else null)
+        stage.contentDescription = if (lyrics) "歌词提词，拖动移位，点按恢复标准模式" else "提词正文，点字定位，上下滑动暂停并选行"
         stage.background = surface((GlassLevels.textShade(opacity) shl 24) or GlassLevels.SHADE, 16)
         val icons = width() / screen.density >= 338 && service.resources.configuration.fontScale <= 1.15f
         tools.visibility = if (tuning) View.VISIBLE else View.GONE
-        controls.visibility = if (focused) View.GONE else View.VISIBLE
-        focusButton.text = if (focused) "展开" else "收起"
+        controls.visibility = if (compact) View.GONE else View.VISIBLE
+        focusButton.text = if (compact) "标准" else "沉浸"
         layoutTools.visibility = tools.visibility
         ticker.visibility = if (showTicker()) View.VISIBLE else View.GONE
         showHeard()
@@ -524,9 +542,13 @@ internal class OverlayPanel(
 
     private fun width() = if (widthDp <= 0) minOf((screen.widthPixels * 0.94f).roundToInt(), dp(540))
         else dp(widthDp).coerceIn(minOf(dp(272), screen.widthPixels), screen.widthPixels)
-    private fun showTicker() = playback.voice && !focused && !(tuning && screen.heightPixels < dp(400))
-    private fun chrome() = dp(97 + (if (focused) 0 else 48) + (if (tuning) 100 else 0) + (if (showTicker()) 25 else 0))
-    private fun height() = (screen.heightPixels - chrome() - dp(52)).coerceIn(dp(46), dp(heightDp.coerceAtLeast(46)))
+    private fun showTicker() = playback.voice && !compact && !(tuning && screen.heightPixels < dp(400))
+    private fun chrome() = dp(when (mode) {
+        PromptMode.LYRICS -> 13
+        PromptMode.IMMERSIVE -> 57
+        PromptMode.STANDARD -> 145 + (if (tuning) 100 else 0) + (if (showTicker()) 25 else 0)
+    })
+    private fun height() = (screen.heightPixels - chrome() - dp(52)).coerceIn(dp(46), dp(if (lyrics) 82 else heightDp.coerceAtLeast(46)))
     private fun clampPosition() {
         params.x = params.x.coerceIn(0, (screen.widthPixels - params.width).coerceAtLeast(0))
         params.y = params.y.coerceIn(0, (screen.heightPixels - height() - chrome() - dp(48)).coerceAtLeast(0))

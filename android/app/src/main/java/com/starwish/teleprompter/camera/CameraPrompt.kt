@@ -26,6 +26,7 @@ import com.starwish.teleprompter.overlay.ReadingSurface
 import com.starwish.teleprompter.overlay.followStep
 import com.starwish.teleprompter.ui.IcePalette
 import com.starwish.teleprompter.ui.PromptBounds
+import com.starwish.teleprompter.ui.PromptMode
 import com.starwish.teleprompter.ui.readingGlass
 
 /** A read-only view on top of PreviewView. CameraX never receives the prompter surface. */
@@ -75,7 +76,7 @@ private class CameraText(context: Context, script: String) : View(context) {
 
 @Composable
 internal fun CameraPrompt(
-    studio: Studio, prefs: SharedPreferences, font: Int, guide: Int,
+    studio: Studio, mode: PromptMode, prefs: SharedPreferences, font: Int, guide: Int,
     onGuide: () -> Unit, onFont: (Int) -> Unit, reset: Int, landscape: Boolean, modifier: Modifier
 ) {
     val density = LocalDensity.current
@@ -85,15 +86,16 @@ internal fun CameraPrompt(
         if (w == 0 || h == 0) return@BoxWithConstraints
         val minW = with(density) { 254.dp.roundToPx() }
         val minH = with(density) { 102.dp.roundToPx() }
-        val key = if (landscape) "wide" else "tall"
+        val lyrics = mode == PromptMode.LYRICS
+        val key = (if (landscape) "wide" else "tall") + if (lyrics) "Lyrics" else ""
         val defaultW = minOf((w * .92f).toInt().coerceAtLeast(minW), w, with(density) { 580.dp.roundToPx() })
-        val defaultH = with(density) { 230.dp.roundToPx() }
+        val defaultH = with(density) { (if (lyrics) 82 else 230).dp.roundToPx() }
         var frame by remember(w, h, key, reset) {
             val savedW = prefs.getInt(key + "W", defaultW)
             mutableStateOf(PromptBounds(
                 prefs.getInt(key + "X", (w - savedW) / 2), prefs.getInt(key + "Y", 0),
-                savedW, prefs.getInt(key + "H", defaultH)
-            ).fit(w, h, minW, minH))
+                savedW, if (lyrics) defaultH else prefs.getInt(key + "H", defaultH)
+            ).fit(w, h, minW, if (lyrics) defaultH else minH))
         }
         fun save() = prefs.edit {
             putInt(key + "W", frame.width); putInt(key + "H", frame.height)
@@ -112,7 +114,7 @@ internal fun CameraPrompt(
                 dx += delta.x
                 dy += delta.y
                 frame = if (resize) origin.resize(dx, dy, w, h, minW, minH)
-                else origin.copy(x = origin.x + dx.toInt(), y = origin.y + dy.toInt()).fit(w, h, minW, minH)
+                else origin.copy(x = origin.x + dx.toInt(), y = origin.y + dy.toInt()).fit(w, h, minW, if (lyrics) defaultH else minH)
             }
         }
         Column(Modifier.absoluteOffset { IntOffset(frame.x, frame.y) }
@@ -120,10 +122,10 @@ internal fun CameraPrompt(
             val script = studio.script
             key(script) {
                 AndroidView(factory = { CameraText(it, script) },
-                    update = { it.update(studio.offset, font, guide) },
+                    update = { it.update(studio.offset, if (lyrics) font.coerceIn(17, 22) else font, if (lyrics) 40 else guide) },
                     modifier = Modifier.fillMaxWidth().weight(1f).drag(false))
             }
-            Row(Modifier.fillMaxWidth().height(42.dp).padding(start = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (mode == PromptMode.STANDARD) Row(Modifier.fillMaxWidth().height(42.dp).padding(start = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).fillMaxHeight().drag(false), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_grip), "拖动提词框", tint = Color(IcePalette.ICE))
                     Text(studio.heard.ifBlank { "拖动移位" }, maxLines = 1, overflow = TextOverflow.Ellipsis,

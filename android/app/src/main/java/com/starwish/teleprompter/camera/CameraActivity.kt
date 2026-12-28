@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.*
 import com.starwish.teleprompter.ui.IcePalette
+import com.starwish.teleprompter.ui.PromptMode
 import com.starwish.teleprompter.overlay.nextGuide
 import com.starwish.teleprompter.ui.readingGlass
 import androidx.compose.material3.*
@@ -271,6 +272,8 @@ class CameraActivity : ComponentActivity() {
             dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("返回") } })
         var guide by remember { mutableIntStateOf(prefs.getInt("guide", getSharedPreferences("overlay", MODE_PRIVATE).getInt("guide", 30))) }
         var fontSize by remember { mutableIntStateOf(prefs.getInt("size", 24)) }
+        var promptStyle by remember { mutableStateOf(PromptMode.STANDARD) }
+        val presentation = promptStyle.forCamera(wantsVideo && active)
         val replay = studio.savedUri
         Box(Modifier.fillMaxSize().background(Color(IcePalette.NAVY))) {
             // CameraX mirrors the front preview by default. Only flip that layer back for non-mirrored takes.
@@ -283,9 +286,18 @@ class CameraActivity : ComponentActivity() {
                 val short = maxHeight < 480.dp
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (active || phase == Phase.SAVING) Spacer(Modifier.size(48.dp))
+                        if (active || phase == Phase.SAVING) Spacer(Modifier.width(4.dp))
                         else IconButton(onClick = ::exit, modifier = Modifier.readingGlass(24)) {
                             Icon(Icons.Outlined.Close, "退出拍摄", tint = Color.White)
+                        }
+                        TextButton(onClick = {
+                            promptStyle = if (presentation == PromptMode.LYRICS) PromptMode.STANDARD else PromptMode.LYRICS
+                        }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            Text(when {
+                                presentation != PromptMode.LYRICS -> "歌词"
+                                active && wantsVideo -> "沉浸"
+                                else -> "标准"
+                            })
                         }
                         Spacer(Modifier.weight(1f))
                         Row(Modifier.readingGlass(24).padding(horizontal = 15.dp, vertical = 7.dp),
@@ -306,7 +318,7 @@ class CameraActivity : ComponentActivity() {
                             Icon(Icons.Outlined.Cameraswitch, "切换镜头", tint = Color.White.copy(alpha = if (idle && cameraAllowed) 1f else 0.35f))
                         }
                     }
-                    CameraPrompt(studio, prefs, fontSize, guide, onGuide = {
+                    CameraPrompt(studio, presentation, prefs, fontSize, guide, onGuide = {
                         guide = nextGuide(guide)
                         prefs.edit { putInt("guide", guide) }
                     }, onFont = {
