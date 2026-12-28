@@ -135,7 +135,7 @@ class PromptOverlayService : Service() {
                         current.listen(view.script.text, null, java.util.concurrent.atomic.AtomicBoolean(false),
                             position = position, monitorMic = true, enhancedHost = access,
                             onInput = { view.inputChanged(token, it) },
-                            onReady = { view.ready(token) },
+                            onReady = { _, _ -> view.ready(token) },
                             onText = { pos, transcript -> view.advance(token, pos, transcript) })
                     }
                 }

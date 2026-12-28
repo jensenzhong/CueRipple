@@ -31,6 +31,8 @@ internal class Studio(private val app: Application, id: String) {
     var heard by mutableStateOf("")
         private set
     var notice by mutableStateOf("正在加载离线语音模型…")
+    var meter by mutableStateOf<Meter?>(null)
+        private set
     var seconds by mutableLongStateOf(0)
         private set
     var savedUri by mutableStateOf<Uri?>(null)
@@ -59,6 +61,7 @@ internal class Studio(private val app: Application, id: String) {
         val stop = AtomicBoolean(false)
         stopFlag = stop
         phase = Phase.STARTING
+        meter = null
         seconds = 0
         offset = 0
         heard = ""
@@ -74,7 +77,8 @@ internal class Studio(private val app: Application, id: String) {
             val audio = if (video == null) null else File(app.cacheDir, "$base.pcm")
             try {
                 withContext(Dispatchers.Default) {
-                    voice.listen(script, audio, stop, onReady = { firstAudioNs ->
+                    voice.listen(script, audio, stop, camera = app, onMeter = { meter = it }, onReady = { firstAudioNs, rate ->
+                        clock.sampleRate = rate
                         clock.audioStartNs = firstAudioNs
                         if (video == null) {
                             phase = Phase.PRACTICE
@@ -130,7 +134,7 @@ internal class Studio(private val app: Application, id: String) {
                         if (result.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "存储空间不足" else "录像中断（${result.error}）"
                     }
                     check(clip.length() > 0 && audio != null && audio.length() > 0) { "录制过短" }
-                    pending = Take(clip, audio, clock.trimBytes(fallback))
+                    pending = Take(clip, audio, clock.trimBytes(fallback), clock.sampleRate, 1)
                     publish()
                 }
             } catch (e: Exception) {
