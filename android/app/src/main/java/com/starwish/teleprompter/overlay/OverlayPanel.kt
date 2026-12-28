@@ -142,8 +142,6 @@ internal class OverlayPanel(
         isClickable = true
         contentDescription = "拖动移动，点按切换标准或沉浸模式"
     }
-    // Forward only pointer motion to the existing title drag logic. A tap restores controls.
-    private val lyricTouch = View.OnTouchListener { _, event -> title.onTouchEvent(event) }
 
     private val params = WindowManager.LayoutParams(
         width(), WindowManager.LayoutParams.WRAP_CONTENT,
@@ -472,7 +470,7 @@ internal class OverlayPanel(
             automatic, if (lyrics) 1.4f else spacing / 100f, mark, speed)
         header.visibility = if (lyrics) View.GONE else View.VISIBLE
         footer.visibility = if (compact) View.GONE else View.VISIBLE
-        stage.setOnTouchListener(if (lyrics) lyricTouch else null)
+        stage.lyricHandle = if (lyrics) title else null
         stage.contentDescription = if (lyrics) "歌词提词，拖动移位，点按恢复标准模式" else "提词正文，点字定位，上下滑动暂停并选行"
         stage.background = surface((GlassLevels.textShade(opacity) shl 24) or GlassLevels.SHADE, 16)
         val icons = width() / screen.density >= 338 && service.resources.configuration.fontScale <= 1.15f

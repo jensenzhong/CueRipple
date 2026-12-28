@@ -110,8 +110,8 @@ internal fun rememberCameraSession(
                             if (useRatio) setAspectRatio(aspect)
                         }.build()
                         val video = VideoCapture.Builder(recorder).apply {
-                                if (fps > 0) setTargetFrameRate(Range(fps, fps))
-                            }.setMirrorMode(
+                            if (fps > 0) setTargetFrameRate(Range(fps, fps))
+                        }.setMirrorMode(
                             if (mirror) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
                         ).build()
                         val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(video)
@@ -161,7 +161,5 @@ internal fun rememberCameraSession(
             effect?.close()
         }
     }
-
-
     return CameraSession(bound, capture, view, ratio, resolution, cameraError)
 }

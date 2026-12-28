@@ -36,6 +36,8 @@ internal class ReadingStage(
     private var blockedTap = false
     private var tap: Int? = null
     private var scheduled = false
+    // In lyric mode the text takes over the hidden title's drag and click actions.
+    var lyricHandle: View? = null
 
     init {
         isClickable = true
@@ -127,6 +129,7 @@ internal class ReadingStage(
     override fun onDraw(canvas: Canvas) = page.draw(canvas)
 
     override fun performClick(): Boolean {
+        lyricHandle?.let { return it.performClick() }
         super.performClick()
         tap?.let(onJump)
         tap = null
@@ -134,6 +137,7 @@ internal class ReadingStage(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        lyricHandle?.let { return it.onTouchEvent(event) }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 down = event.y
