@@ -11,7 +11,7 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal enum class Phase { LOADING, IDLE, STARTING, PRACTICE, RECORDING, SAVING, FAILED }
+internal enum class Phase { LOADING, IDLE, COUNTDOWN, STARTING, PRACTICE, RECORDING, SAVING, FAILED }
 
 /** The main thread owns transitions. Shutdown waits for any in-flight recording to be published. */
 internal class Studio(private val app: Application, id: String) {
@@ -31,6 +31,12 @@ internal class Studio(private val app: Application, id: String) {
     var heard by mutableStateOf("")
         private set
     var notice by mutableStateOf("正在加载离线语音模型…")
+    var segment by mutableStateOf(Segment())
+        private set
+    var remaining by mutableIntStateOf(0)
+        private set
+    private var keepPlace = false
+    private var interrupted = false
     var meter by mutableStateOf<Meter?>(null)
         private set
     var seconds by mutableLongStateOf(0)
@@ -55,18 +61,29 @@ internal class Studio(private val app: Application, id: String) {
         }
     }
 
-    fun start(video: VideoCapture<Recorder>?) {
+    fun start(video: VideoCapture<Recorder>?, countdown: Int = 0) {
         if (phase != Phase.IDLE || canRetry || shutdown) return
         val voice = engine ?: return
         val stop = AtomicBoolean(false)
         stopFlag = stop
-        phase = Phase.STARTING
+        keepPlace = false
+        interrupted = false
+        remaining = if (video == null) 0 else countdown
+        phase = if (remaining > 0) Phase.COUNTDOWN else Phase.STARTING
         meter = null
         seconds = 0
-        offset = 0
+        offset = segment.offset
         heard = ""
-        notice = "正在打开麦克风…"
+        notice = ""
         job = scope.launch {
+            while (remaining > 0) {
+                delay(1000)
+                remaining--
+            }
+            phase = Phase.STARTING
+            notice = "正在打开麦克风…"
+            if (video != null) savedUri = null
+            val startPosition = SpeechPosition(offset)
             val clock = AudioTiming()
             var fallback = 0L
             val finished = CompletableDeferred<VideoRecordEvent.Finalize>()
@@ -77,7 +94,11 @@ internal class Studio(private val app: Application, id: String) {
             val audio = if (video == null) null else File(app.cacheDir, "$base.pcm")
             try {
                 withContext(Dispatchers.Default) {
-                    voice.listen(script, audio, stop, camera = app, onMeter = { meter = it }, onReady = { firstAudioNs, rate ->
+                    voice.listen(script, audio, stop, position = startPosition, camera = app,
+                        onMeter = {
+                            meter = it
+                            if (it.input.waiting) interrupted = true
+                        }, onReady = { firstAudioNs, rate ->
                         clock.sampleRate = rate
                         clock.audioStartNs = firstAudioNs
                         if (video == null) {
@@ -134,7 +155,8 @@ internal class Studio(private val app: Application, id: String) {
                         if (result.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "存储空间不足" else "录像中断（${result.error}）"
                     }
                     check(clip.length() > 0 && audio != null && audio.length() > 0) { "录制过短" }
-                    pending = Take(clip, audio, clock.trimBytes(fallback), clock.sampleRate, 1)
+                    pending = Take(clip, audio, clock.trimBytes(fallback), clock.sampleRate, segment.number)
+                    if (result.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) interrupted = true
                     publish()
                 }
             } catch (e: Exception) {
@@ -158,7 +180,13 @@ internal class Studio(private val app: Application, id: String) {
         canRetry = false
         try {
             savedUri = withContext(Dispatchers.IO) { saveToGallery(app.contentResolver, take) }
-            notice = "视频已保存到系统相册"
+            val next = segment.afterSave(keepPlace, offset)
+            notice = when {
+                interrupted -> "第${take.part}段已保存，录制曾中断或静音，请回放检查"
+                keepPlace -> "第${take.part}段已保存 · 可从当前句继续"
+                else -> "第${take.part}段已保存到系统相册"
+            }
+            segment = next
             take.discard()
             pending = null
         } catch (e: Exception) {
@@ -177,7 +205,28 @@ internal class Studio(private val app: Application, id: String) {
         }
     }
 
+    fun pauseSegment() {
+        if (phase != Phase.RECORDING) return
+        keepPlace = true
+        stop()
+    }
+
+    fun finishSeries() {
+        if (phase != Phase.IDLE || canRetry) return
+        segment = Segment()
+        offset = 0
+        heard = ""
+        notice = "已结束分段 · 新录制将从头开始"
+    }
+
     fun stop() {
+        if (phase == Phase.COUNTDOWN) {
+            job?.cancel()
+            remaining = 0
+            phase = Phase.IDLE
+            notice = "已取消倒计时"
+            return
+        }
         if (phase == Phase.STARTING || phase == Phase.PRACTICE || phase == Phase.RECORDING) {
             stopFlag.set(true)
             recording?.stop()

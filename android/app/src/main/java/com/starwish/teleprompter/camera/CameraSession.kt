@@ -36,7 +36,7 @@ internal fun rememberCameraSession(
     var capture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var cameraError by remember { mutableStateOf("") }
     LaunchedEffect(effectFailed, studio.phase) {
-        if (effectFailed && studio.phase !in listOf(Phase.STARTING, Phase.RECORDING, Phase.SAVING)) {
+        if (effectFailed && studio.phase !in listOf(Phase.COUNTDOWN, Phase.STARTING, Phase.RECORDING, Phase.SAVING)) {
             settings.setBeautyLevel(0)
             effectFailed = false
         }
@@ -93,7 +93,7 @@ internal fun rememberCameraSession(
                             if (active) {
                                 settings.message = "当前镜头美颜不可用，已切回原画"
                                 effectFailed = true
-                                if (studio.phase == Phase.RECORDING || studio.phase == Phase.STARTING) studio.stop()
+                                studio.stop()
                             }
                         }.also { it.setEffects(listOf(SoftSkin(if (beauty == 1) .45f else .82f))) }
                     }

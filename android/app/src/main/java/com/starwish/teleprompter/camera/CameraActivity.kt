@@ -16,14 +16,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.*
 import com.starwish.teleprompter.ui.IcePalette
@@ -106,7 +103,7 @@ class CameraActivity : ComponentActivity() {
             if (wantsVideo) {
                 val video = capture ?: return
                 video.targetRotation = view.display?.rotation ?: android.view.Surface.ROTATION_0
-                studio.start(video)
+                studio.start(video, settings.countdown)
             } else studio.start(null)
         }
         val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -128,7 +125,7 @@ class CameraActivity : ComponentActivity() {
         }
         val phase = studio.phase
         val idle = phase == Phase.IDLE && !studio.canRetry
-        val active = phase in listOf(Phase.STARTING, Phase.RECORDING, Phase.PRACTICE)
+        val active = phase in listOf(Phase.COUNTDOWN, Phase.STARTING, Phase.RECORDING, Phase.PRACTICE)
         fun exit() {
             when {
                 active -> studio.stop()
@@ -176,7 +173,8 @@ class CameraActivity : ComponentActivity() {
                             Box(Modifier.size(8.dp).background(if (recording) Color.White else Color(IcePalette.ICE), CircleShape))
                             Spacer(Modifier.width(8.dp))
                             Text(when (phase) {
-                                Phase.RECORDING -> "录制中  %02d:%02d".format(studio.seconds / 60, studio.seconds % 60)
+                                Phase.COUNTDOWN -> "准备拍摄"
+                                Phase.RECORDING -> "第${studio.segment.number}段  %02d:%02d".format(studio.seconds / 60, studio.seconds % 60)
                                 Phase.PRACTICE -> "语音试读"
                                 Phase.SAVING -> "处理中"
                                 Phase.LOADING -> "准备中"
@@ -184,7 +182,7 @@ class CameraActivity : ComponentActivity() {
                             }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         }
                         Spacer(Modifier.weight(1f))
-                        IconButton(enabled = idle && cameraAllowed, modifier = Modifier.readingGlass(24), onClick = { settings.zoom = 1f; settings.message = ""; front = !front }) {
+                        if (!active) IconButton(enabled = idle && cameraAllowed, modifier = Modifier.readingGlass(24), onClick = { settings.zoom = 1f; settings.message = ""; front = !front }) {
                             Icon(Icons.Outlined.Cameraswitch, "切换镜头", tint = Color.White.copy(alpha = if (idle && cameraAllowed) 1f else 0.35f))
                         }
                     }
@@ -202,7 +200,7 @@ class CameraActivity : ComponentActivity() {
                                 modifier = Modifier.readingGlass(16).padding(horizontal = 14.dp, vertical = 6.dp))
                         }
                         val note = if (settings.message.isNotBlank() && idle) settings.message else studio.notice
-                        if (note.isNotBlank() && (!short || !active && (studio.canRetry || denied || capture == null ||
+                        if (!active && note.isNotBlank() && (!short || (studio.canRetry || denied || capture == null ||
                                 settings.message.isNotBlank() || replay != null || phase == Phase.FAILED || note.startsWith("操作未完成"))))
                             Text(note, color = Color.White, fontSize = 13.sp,
                             modifier = Modifier.readingGlass(18).padding(horizontal = 14.dp, vertical = if (short) 3.dp else 7.dp),
@@ -212,54 +210,22 @@ class CameraActivity : ComponentActivity() {
                                 Text("查看应用权限")
                             }
                         }
-                        if (idle || phase == Phase.RECORDING || phase == Phase.STARTING && wantsVideo) {
+                        if (phase == Phase.PRACTICE || phase == Phase.RECORDING) InputStrip(studio)
+                        if (idle || phase == Phase.RECORDING) {
                             CameraControls(settings, session.camera, this@CameraActivity, front, active, idle, session.resolution, portrait)
                         }
                         Spacer(Modifier.height(if (short) 4.dp else 10.dp))
-                        when {
-                            phase == Phase.SAVING || phase == Phase.LOADING ->
-                                LinearProgressIndicator(Modifier.fillMaxWidth(0.6f).padding(vertical = 18.dp))
-                            studio.canRetry -> Button(onClick = studio::retry) { Text("重试保存") }
-                            active -> FilledTonalButton(onClick = studio::stop, colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color(IcePalette.ICE), contentColor = Color(IcePalette.NAVY)),
-                                modifier = Modifier.height(54.dp)) {
-                                Icon(Icons.Outlined.Stop, null, tint = Color(IcePalette.DEEP))
-                                Text(when (phase) {
-                                    Phase.STARTING -> " 取消"
-                                    Phase.PRACTICE -> " 结束试读"
-                                    else -> " 停止并保存"
-                                }, fontWeight = FontWeight.SemiBold)
-                            }
-                            else -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(enabled = idle, onClick = { request(false) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
-                                    Row(Modifier.readingGlass(24).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.MicNone, null, Modifier.size(20.dp))
-                                        Text(" 试读", maxLines = 1)
-                                    }
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    IconButton(enabled = idle && capture != null, onClick = { request(true) },
-                                        modifier = Modifier.semantics { contentDescription = "开始录制" }
-                                            .size(if (short) 52.dp else 72.dp).border(3.dp, Color.White, CircleShape)) {
-                                        Box(Modifier.fillMaxSize().padding(7.dp).background(
-                                            if (idle && capture != null) Color(IcePalette.ICE) else Color(0xFF75869A), CircleShape))
-                                    }
-                                    if (!short) Text("开始录制", color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-                                }
-                                TextButton(enabled = idle && replay != null, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp), onClick = {
-                                    runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(replay, "video/mp4")
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-                                        .onFailure { studio.notice = "请到系统相册查看视频" }
-                                }) {
-                                    Row(Modifier.readingGlass(24).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.PlayCircleOutline, null, Modifier.size(20.dp))
-                                        Text(" 回看", maxLines = 1)
-                                    }
-                                }
-                            }
-                        }
+                        RecordingControls(studio, idle, capture != null, short, settings.countdown,
+                            request = ::request, replay = {
+                                runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(replay, "video/mp4")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                                    .onFailure { studio.notice = "请到系统相册查看视频" }
+                            })
                     }
                 }
+                if (phase == Phase.COUNTDOWN) Text(studio.remaining.toString(),
+                    Modifier.align(Alignment.Center).readingGlass(52).padding(horizontal = 34.dp, vertical = 12.dp),
+                    fontSize = 62.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
