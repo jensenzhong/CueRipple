@@ -33,6 +33,8 @@ internal class CaptureOptions(private val prefs: SharedPreferences) {
         private set
     var countdown by mutableIntStateOf(prefs.getInt("countdown", 0))
         private set
+    var volume by mutableIntStateOf(prefs.getInt("volume", 100).coerceIn(50, 150))
+        private set
     var reset by mutableIntStateOf(0)
         private set
     var zoom by mutableFloatStateOf(1f)
@@ -44,6 +46,7 @@ internal class CaptureOptions(private val prefs: SharedPreferences) {
     fun chooseHeight(value: Int) { height = value; prefs.edit { putInt("height", value) } }
     fun chooseRate(value: Int) { fps = value; prefs.edit { putInt("fps", value) } }
     fun chooseDelay(value: Int) { countdown = value; prefs.edit { putInt("countdown", value) } }
+    fun chooseVolume(value: Int) { volume = value; prefs.edit { putInt("volume", value) } }
     fun resetPrompt() {
         prefs.edit {
             for (key in listOf("wide", "tall", "wideLyrics", "tallLyrics")) for (axis in "XYWH") remove(key + axis)
@@ -112,6 +115,7 @@ internal fun CameraControls(
                         { if (it == 0) "自动" else it.toString() }) { done(); options.chooseRate(it) }
                     ChoiceRow("倒计时", listOf(0, 3, 5, 10), options.countdown,
                         { if (it == 0) "关" else "${it}秒" }) { done(); options.chooseDelay(it) }
+                    VolumeRow(options)
                     DropdownMenuItem(text = { Text("恢复 1× 和提词框位置大小") }, onClick = {
                         menu = false
                         zoomOpen = false
@@ -125,12 +129,18 @@ internal fun CameraControls(
 }
 
 @Composable
+internal fun VolumeRow(options: CaptureOptions) {
+    ChoiceRow("音量", listOf(50, 75, 100, 125, 150), options.volume,
+        { if (it == 100) "原音" else "$it%" }, options::chooseVolume)
+}
+
+@Composable
 private fun ChoiceRow(title: String, values: List<Int>, selected: Int, label: (Int) -> String, select: (Int) -> Unit) {
     if (values.isEmpty()) return
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.width(48.dp), fontSize = 13.sp)
         for (value in values) TextButton(onClick = { select(value) },
-            modifier = Modifier.width(52.dp), contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.width(if (values.size > 4) 44.dp else 52.dp), contentPadding = PaddingValues(0.dp),
             colors = ButtonDefaults.textButtonColors(
                 containerColor = if (value == selected) Color(IcePalette.ICE) else Color.Transparent,
                 contentColor = if (value == selected) Color(IcePalette.NAVY) else Color.White)) {

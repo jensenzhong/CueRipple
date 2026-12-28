@@ -7,6 +7,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StudioTest {
+    @Test fun volumeChangesOnlyFilledSamplesAndClampsLoudSpeech() {
+        val data = java.nio.ByteBuffer.allocateDirect(6).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        data.putShort(30000).putShort(-30000).putShort(1000)
+        applyVolume(data, 4, 150)
+        assertEquals(32767, data.getShort(0).toInt())
+        assertEquals(-32768, data.getShort(2).toInt())
+        assertEquals(1000, data.getShort(4).toInt())
+        assertEquals(6, data.position())
+        applyVolume(data, 6, 50)
+        assertEquals(500, data.getShort(4).toInt())
+    }
+
+    @Test fun originalVolumePreservesEveryByte() {
+        val bytes = ByteArray(256) { it.toByte() }
+        val expected = bytes.copyOf()
+        applyVolume(java.nio.ByteBuffer.wrap(bytes), bytes.size, 100)
+        assertArrayEquals(expected, bytes)
+    }
+
     @Test fun recordingHidesToolsWithoutOverridingLyrics() {
         assertEquals(PromptMode.STANDARD, PromptMode.STANDARD.forCamera(false))
         assertEquals(PromptMode.IMMERSIVE, PromptMode.STANDARD.forCamera(true))

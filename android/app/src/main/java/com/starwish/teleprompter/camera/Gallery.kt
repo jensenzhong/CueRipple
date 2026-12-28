@@ -10,7 +10,7 @@ import java.io.File
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
 
-internal data class Take(val video: File, val pcm: File, val skipBytes: Long, val rate: Int, val part: Int) {
+internal data class Take(val video: File, val pcm: File, val skipBytes: Long, val rate: Int, val part: Int, val volume: Int) {
     fun discard() {
         video.delete()
         pcm.delete()
@@ -118,6 +118,7 @@ private fun encodeAudio(take: Take, start: (MediaFormat) -> Unit, write: (ByteBu
                         buffer.clear()
                         buffer.limit(minOf(buffer.capacity(), 4096))
                         val count = input.channel.read(buffer)
+                        if (count > 0) applyVolume(buffer, count, take.volume)
                         end = count < 0
                         codec.queueInputBuffer(index, 0, maxOf(0, count), pcmTimeUs(consumed, take.rate),
                             if (end) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)

@@ -20,21 +20,27 @@ import com.starwish.teleprompter.ui.readingGlass
 import kotlin.math.sqrt
 
 @Composable
-internal fun InputStrip(studio: Studio) {
+internal fun InputStrip(studio: Studio, options: CaptureOptions) {
     val level = studio.meter
+    val peak = (level?.peak ?: 0f) * options.volume / 100f
     val label = when (level?.input) {
         MicInput.SILENCED -> "系统静音 · 请检查"
         MicInput.NO_SIGNAL -> "没有声音 · 请检查"
-        MicInput.SIGNAL -> (if (level.builtIn) "手机麦克风" else "系统输入") + " · ${level.rate / 1000} kHz"
+        MicInput.SIGNAL -> when {
+            peak > 1f -> "声音过大 · 建议调低音量"
+            level.builtIn -> "手机麦克风 · ${level.rate / 1000} kHz"
+            else -> "系统输入 · ${level.rate / 1000} kHz"
+        }
         else -> "检测收音中"
     }
     Row(Modifier.readingGlass(16).padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.MicNone, null, Modifier.size(16.dp), tint = Color(IcePalette.ICE))
         Text(label, Modifier.padding(horizontal = 6.dp), fontSize = 12.sp, color = Color.White)
-        LinearProgressIndicator(progress = { sqrt(level?.peak ?: 0f) }, modifier = Modifier.width(76.dp),
+        LinearProgressIndicator(progress = { sqrt(peak.coerceAtMost(1f)) }, modifier = Modifier.width(76.dp),
             color = Color(IcePalette.ICE), trackColor = Color.White.copy(alpha = .22f))
     }
+    if (studio.phase == Phase.PRACTICE) Box(Modifier.readingGlass(18)) { VolumeRow(options) }
 }
 
 @Composable

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.layout.*
 import com.starwish.teleprompter.ui.IcePalette
 import com.starwish.teleprompter.ui.PromptMode
@@ -89,7 +91,7 @@ class CameraActivity : ComponentActivity() {
         val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
         val session = rememberCameraSession(this, studio, settings, front, cameraAllowed)
         val view = session.preview
-        val capture = session.capture
+        val capture by rememberUpdatedState(session.capture)
         val cameraError = if (cameraAllowed) session.error else "未授权相机，仍可语音试读"
         val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             cameraAllowed = it
@@ -103,7 +105,7 @@ class CameraActivity : ComponentActivity() {
             if (wantsVideo) {
                 val video = capture ?: return
                 video.targetRotation = view.display?.rotation ?: android.view.Surface.ROTATION_0
-                studio.start(video, settings.countdown)
+                studio.start(video, settings.countdown, settings.volume)
             } else studio.start(null)
         }
         val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -142,7 +144,22 @@ class CameraActivity : ComponentActivity() {
         var guide by remember { mutableIntStateOf(prefs.getInt("guide", getSharedPreferences("overlay", MODE_PRIVATE).getInt("guide", 30))) }
         var fontSize by remember { mutableIntStateOf(prefs.getInt("size", 24)) }
         var promptStyle by remember { mutableStateOf(PromptMode.STANDARD) }
-        val presentation = promptStyle.forCamera(wantsVideo && active)
+        val shooting = wantsVideo && active
+        val presentation = promptStyle.forCamera(shooting)
+        DisposableEffect(shooting) {
+            val bars = WindowCompat.getInsetsController(window, window.decorView)
+            val previous = bars.systemBarsBehavior
+            if (shooting) {
+                bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                bars.hide(WindowInsetsCompat.Type.systemBars())
+            }
+            onDispose {
+                if (shooting) {
+                    bars.show(WindowInsetsCompat.Type.systemBars())
+                    bars.systemBarsBehavior = previous
+                }
+            }
+        }
         val replay = studio.savedUri
         Box(Modifier.fillMaxSize().background(Color(IcePalette.NAVY))) {
             FocusPreview(session, portrait, flip = front && !settings.mirror,
@@ -210,7 +227,7 @@ class CameraActivity : ComponentActivity() {
                                 Text("查看应用权限")
                             }
                         }
-                        if (phase == Phase.PRACTICE || phase == Phase.RECORDING) InputStrip(studio)
+                        if (phase == Phase.PRACTICE || phase == Phase.RECORDING) InputStrip(studio, settings)
                         if (idle || phase == Phase.RECORDING) {
                             CameraControls(settings, session.camera, this@CameraActivity, front, active, idle, session.resolution, portrait)
                         }

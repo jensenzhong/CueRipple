@@ -58,7 +58,8 @@ internal class Microphone(
             ?: error("设备无法打开麦克风")
         try {
             if (stop.get()) return
-            preferPhoneMic(mic)
+            // A device may reject explicit routing. In that case keep the system input.
+            runCatching { preferPhoneMic(mic) }
             mic.startRecording()
             check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "麦克风被占用" }
             val rate = mic.sampleRate
