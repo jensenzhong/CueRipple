@@ -30,4 +30,4 @@ jobs:
           java-version: '21'
       - name: Run tests and lint without the speech models
         working-directory: android
-        run: ./gradlew --no-daemon :app:testPreviewUnitTest :app:lintPreview
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease
