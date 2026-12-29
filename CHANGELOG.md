@@ -2,6 +2,13 @@
 
 ## Android · 梦之提词
 
+### [v1.0.0](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0) · versionCode 11
+
+- 首个 Android 正式版。保留 Alpha 10 的离线跟读、三种悬浮样式、语音拍摄、试读调音、分段续录和本地稿件管理。
+- 启用正式发布签名，保留 Alpha 10 证书的升级记录。应用标识、稿件数据库和权限列表保持不变。
+- 新增示例界面、跟读动图和[架构说明](docs/android/ARCHITECTURE.md)，将上游 [Windows 说明](docs/WINDOWS.md) 单独归档。
+- 第三方应用同时收音仍取决于系统和相机策略。无障碍语音悬浮为可选实验功能。
+
 ### [v1.0.0-alpha10](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0-alpha10) · versionCode 10
 
 - 应用内试读使用标准模式，倒计时和录制自动进入沉浸模式。拍摄和跨应用悬浮都可以切换歌词小窗，保留阅读线与当前位置。
