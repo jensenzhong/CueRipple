@@ -6,7 +6,8 @@ import struct
 import sys
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parent))
+DESKTOP = ROOT.parent / "windows"
+sys.path.insert(0, str(DESKTOP))
 from download_models import MODELS
 
 STREAMING = [model for model in MODELS if model[2].startswith("models/streaming-zh/")]
@@ -15,7 +16,7 @@ STREAMING = [model for model in MODELS if model[2].startswith("models/streaming-
 def check(apk: Path) -> None:
     with ZipFile(apk) as package:
         table = package.read("assets/pinyin-map.js")
-        if table != (ROOT.parent / "web/static/pinyin-map.js").read_bytes():
+        if table != (DESKTOP / "web/static/pinyin-map.js").read_bytes():
             raise ValueError("Unexpected pinyin table")
         models = [p for p in package.namelist() if p.startswith("assets/models/") and not p.endswith("/")]
         if len(STREAMING) != 4 or sorted(models) != sorted("assets/" + m[2] for m in STREAMING):

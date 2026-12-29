@@ -1,6 +1,6 @@
 # 声漾提词 · CueRipple for Android 1.0.1
 
-[下载正式版 APK](https://github.com/jensenzhong/CueRipple/releases/download/v1.0.1/CueRipple-arm64-v1.0.1.apk) · [查看演示](../README.md) · [架构说明](../docs/android/ARCHITECTURE.md) · [第三方许可](THIRD_PARTY.md)
+[下载正式版 APK](https://github.com/jensenzhong/CueRipple/releases/download/v1.0.1/CueRipple-arm64-v1.0.1.apk) · [查看演示](../README.md) · [架构说明](docs/ARCHITECTURE.md) · [第三方许可](THIRD_PARTY.md)
 
 适用于 Android 8 及以上的 ARM64 手机。版本号 1.0.1（12），内置中文模型。安装后可以离线使用。
 
@@ -67,17 +67,17 @@
 ## 实现范围
 
 - Room 存放本地稿件，拍摄页和悬浮窗按稿件编号读取。应用不申请联网权限，稿库排除在系统自动备份之外。公共相册中的视频遵循用户的系统相册设置。
-- Kotlin 移植了 frontend-src/03-align.js 的标准灵敏度对齐逻辑，构建时复用 web/static/pinyin-map.js。实时识别使用 Zipformer 中文流式模型。Android 端未启用 SenseVoice 二次校正。
+- Kotlin 移植了 [桌面版的标准灵敏度对齐逻辑](../windows/frontend-src/03-align.js)，构建时复用[同一份拼音表](../windows/web/static/pinyin-map.js)。实时识别使用 Zipformer 中文流式模型。Android 端未启用 SenseVoice 二次校正。
 - CameraX 负责画面。AudioRecord 优先请求内置麦克风和 48 kHz 单声道，设备不支持时可回退到系统输入或 16 kHz。使用系统收音接口，不调用厂商录音应用。离线识别器以 16 kHz 处理，成片按实际输入采样率编码。停止后使用 MediaCodec 转为 AAC，MediaMuxer 合成 MP4。提词文字不写入成片。以录音时间和视频进度估算音画偏移，建议在新设备上试录并回放。拍摄页失去前台时停止采集。强行结束应用可能导致正在处理的录像丢失。
 - 悬浮语音通过可见的授权页启动麦克风前台服务。识别在本机完成，不保存悬浮语音文件。暂停、切到匀速、关闭和熄屏都会停止采集。无障碍语音悬浮默认关闭。暂无剪辑或 Windows 同步。
 
 ## 电脑构建与检验
 
-用 Android Studio 打开 android 目录，安装 Android SDK 36。命令行使用兼容的 JDK 17 或 Android Studio JBR，通过 ANDROID_HOME 或本地 local.properties 配置 SDK。完整打包前，在仓库根目录使用 Python 3.10+ 准备模型。仅运行单元测试和静态检查时可跳过模型下载。
+请先克隆完整仓库，再用 Android Studio 打开 `android/` 目录，安装 Android SDK 36。命令行使用兼容的 JDK 17 或 Android Studio JBR，通过 ANDROID_HOME 或本地 local.properties 配置 SDK。完整打包前，从仓库根目录用 Python 3.10+ 运行两端共用的模型脚本。无需安装 Windows 版的依赖。仅运行单元测试和静态检查时可跳过模型下载。
 
 ```sh
-python download_models.py --android --source huggingface
-python download_models.py --android --check
+python windows/download_models.py --android --source huggingface
+python windows/download_models.py --android --check
 ```
 
 模型写入 android/app/src/main/assets/models/streaming-zh/。[模型许可和组件来源](THIRD_PARTY.md) 与源码许可分开管理。
@@ -91,7 +91,7 @@ python verify_apk.py
 
 本地试用包位于 app/build/outputs/apk/preview/app-preview.apk，使用本机开发签名。发布构建运行 `./gradlew :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease`，在 app/build/outputs/apk/release/ 生成未签名包。签名后执行 `python verify_apk.py <已签名的APK路径>`。使用 Android SDK Build Tools 的 apksigner verify 验证签名，zipalign -c -P 16 4 检查对齐。
 
-正式版通过 51 项单元测试，覆盖稿件对齐、阅读线、悬浮状态、分段进度、对焦坐标、音量和音频时钟等。Windows 合成朗读 tests/audio/demo.txt，电脑端 Sherpa 2.0.4 使用同一套 Zipformer 文件生成 53 次部分识别结果，记录在 app/src/test/resources/zipformer-demo.txt。Kotlin 对齐代码回放时跟到末字，覆盖了「星苑题词」与「星愿提词」的同音误识别。
+正式版通过 51 项单元测试，覆盖稿件对齐、阅读线、悬浮状态、分段进度、对焦坐标、音量和音频时钟等。Windows 合成朗读[示例稿](../windows/tests/audio/demo.txt)，电脑端 Sherpa 2.0.4 使用同一套 Zipformer 文件生成 53 次部分识别结果，记录在 app/src/test/resources/zipformer-demo.txt。Kotlin 对齐代码回放时跟到末字，覆盖了「星苑题词」与「星愿提词」的同音误识别。
 
 1.0.1 安装包约 189.65 MiB。与 1.0.0 相比，权限列表、四个离线模型文件、拼音表与 ARM64 原生库保持一致。发布构建通过签名和 16 KB 对齐检查。本次本地静态检查为 0 个错误、6 个警告。
 

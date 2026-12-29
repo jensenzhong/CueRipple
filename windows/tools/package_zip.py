@@ -47,6 +47,8 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
 
     files = []
+    if not (ROOT / "LICENSE").is_file():
+        files.append((ROOT.parent / "LICENSE", Path("LICENSE")))
     for dirpath, dirnames, filenames in os.walk(ROOT):
         rel_dir = Path(dirpath).relative_to(ROOT)
         has_runtime = (ROOT / "runtime" / "python.exe").exists()

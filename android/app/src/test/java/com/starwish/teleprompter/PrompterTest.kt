@@ -43,8 +43,8 @@ class PrompterTest {
     }
 
     @Test fun recordedChineseRecognitionTraceReachesEnd() {
-        val script = File("../../tests/audio/demo.txt").readText().trim()
-        val table = loadPinyin(File("../../web/static/pinyin-map.js").readText())
+        val script = File("../../windows/tests/audio/demo.txt").readText().trim()
+        val table = loadPinyin(File("../../windows/web/static/pinyin-map.js").readText())
         assertTrue(table.size > 10000)
         assertEquals("yuan", table['愿'])
         assertEquals(4, ScriptFollower("星愿提词", table).update("星苑题词"))

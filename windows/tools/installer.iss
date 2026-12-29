@@ -45,6 +45,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 
 [Files]
 Source: "{#MyAppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MyProjectRoot}\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyProjectRoot}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyProjectRoot}\使用说明.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyProjectRoot}\第三方许可.txt"; DestDir: "{app}"; Flags: ignoreversion

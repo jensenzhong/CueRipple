@@ -45,7 +45,7 @@ android {
 
     // Share the desktop homophone table without bundling the entire web app.
     val speechAssets = tasks.register<Sync>("prepareSpeechAssets") {
-        from(rootProject.file("../web/static/pinyin-map.js"))
+        from(rootProject.file("../windows/web/static/pinyin-map.js"))
         into(layout.buildDirectory.dir("generated/assets/speech"))
     }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/assets/speech").get().asFile)

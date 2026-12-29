@@ -2,7 +2,7 @@
 
 [返回声漾提词 Android 首页](../README.md) · [上游仓库](https://github.com/ArcticLuckyStar/starwish-teleprompter)
 
-下文保留上游桌面版的功能与构建说明。文中相对路径均从仓库根目录计算。
+这里保留北极幸运星的星愿提词 Windows 桌面版及其[版本记录](CHANGELOG.md)和 [V3.5 发布说明](docs/release-notes-v3.5.md)。本页的开发命令从本仓库的 `windows/` 目录运行。
 
 **Starwish Teleprompter** · 一款完全运行在本机、面向 Windows 的简体中文语音跟随提词器。
 
@@ -29,24 +29,24 @@
 ## 项目预览
 
 <p align="center">
-  <img src="images/01-studio.png" alt="星愿提词 · 提词台与自绘标题栏" width="900">
+  <img src="docs/images/01-studio.png" alt="星愿提词 · 提词台与自绘标题栏" width="900">
 </p>
 
 <p align="center"><sub>提词台：本地稿台、特殊标记、顶部一体化标题栏与左侧应用导航</sub></p>
 
 | 软件设置 · 主题与侧边栏 | 提词器设置 · 舞台画面 |
 | --- | --- |
-| ![软件设置](images/02-software-settings.png) | ![提词器设置](images/03-prompter-settings.png) |
+| ![软件设置](docs/images/02-software-settings.png) | ![提词器设置](docs/images/03-prompter-settings.png) |
 
 <p align="center">
-  <img src="images/04-stage.png" alt="提词舞台、实时节奏信息与大标记" width="900">
+  <img src="docs/images/04-stage.png" alt="提词舞台、实时节奏信息与大标记" width="900">
 </p>
 
 <p align="center"><sub>提词舞台：语音跟随 / 匀速滚动、阅读线、实时用时与字/分钟信息、特殊大标记</sub></p>
 
 | 本机脚本库 | 关于与版本信息 |
 | --- | --- |
-| ![脚本库](images/05-library.png) | ![关于](images/06-about.png) |
+| ![脚本库](docs/images/05-library.png) | ![关于](docs/images/06-about.png) |
 
 ---
 
@@ -68,8 +68,8 @@
 ### 从源码运行
 
 ```bat
-git clone https://github.com/ArcticLuckyStar/starwish-teleprompter.git
-cd starwish-teleprompter
+git clone https://github.com/jensenzhong/CueRipple.git
+cd CueRipple\windows
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe download_models.py
@@ -291,7 +291,7 @@ python -m venv .venv
 ### 源码与开发工具（项目目录）
 
 ```
-local-teleprompter/
+windows/
 ├─ desktop.py               桌面版入口（原生窗口 + 内嵌本地服务 + 单实例/窗口记忆/数据镜像/通知栏/外部链接）
 ├─ tray.py                  Windows 通知栏图标与右键菜单
 ├─ server.py                本地 HTTP + WebSocket + ASR 服务（也可独立运行，供网页版使用）
@@ -388,7 +388,7 @@ A：运行安装目录中的 `unins000.exe`，或在 Windows 设置 → 应用 �
 
 - 本项目原创代码采用 **MIT License** 开源，详见仓库根目录 [LICENSE](../LICENSE)。
 - Copyright © 2026 **北极幸运星 Arctic Lucky Star**. All rights reserved.
-- 第三方组件、语音模型、字体与素材的许可说明见 [第三方许可.txt](../第三方许可.txt)。
+- 第三方组件、语音模型、字体与素材的许可说明见 [第三方许可.txt](第三方许可.txt)。
 - 语音模型权重不随源码仓库分发，请使用 `download_models.py` 获取；发布安装包中已包含运行所需模型及完整第三方许可说明。
 
 ## 九、第三方组件与许可

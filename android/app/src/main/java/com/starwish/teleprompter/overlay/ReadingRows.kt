@@ -91,7 +91,7 @@ internal class ReadingProgress(private val text: String) {
 
 internal fun nextGuide(position: Int) = when (position) { 30, 40 -> position + 10; 50 -> 20; else -> 30 }
 
-/** Same exponential approach as stageLoop in frontend-src/05-stage.js. Units are physical pixels. */
+/** Same exponential approach as stageLoop in windows/frontend-src/05-stage.js. Units are physical pixels. */
 internal fun followStep(current: Float, target: Float, seconds: Float): Float {
     val delta = target - current
     if (abs(delta) <= .15f) return target

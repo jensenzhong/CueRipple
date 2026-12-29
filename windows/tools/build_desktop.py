@@ -105,6 +105,7 @@ def package_zip(out_path: Path) -> None:
         if p.suffix.lower() in EXCLUDE_SUFFIXES:
             continue
         files.append((p, f"{APP_NAME}/{rel.as_posix()}"))
+    files.append((ROOT.parent / "LICENSE", f"{APP_NAME}/LICENSE"))
     for name in DOC_FILES:
         src = ROOT / name
         if not src.exists():

@@ -5,7 +5,7 @@ import java.text.Normalizer
 fun loadPinyin(source: String): Map<Char, String> =
     Regex("\"(.)\":\"([a-z]+)\"").findAll(source).associate { it.groupValues[1][0] to it.groupValues[2] }
 
-/** Kotlin port of frontend-src/03-align.js, using the standard sensitivity settings. */
+/** Kotlin port of windows/frontend-src/03-align.js, using the standard sensitivity settings. */
 class ScriptFollower(script: String, private val pinyin: Map<Char, String>, startOffset: Int = 0) {
     private val offsets = IntArray(script.length)
     private val units = buildString(script.length) {

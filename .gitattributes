@@ -1,5 +1,12 @@
+# Android Gradle wrapper
 android/gradlew text eol=lf
 android/gradlew.bat text eol=crlf
 android/gradle/wrapper/*.jar binary
+
+# Keep speech data identical across Android and Windows builds
+windows/web/static/pinyin-map.js text eol=lf
+windows/tests/audio/*.txt text eol=lf
 android/app/src/test/resources/*.txt text eol=lf
-web/static/pinyin-map.js text eol=lf
+
+# Windows launchers
+windows/*.bat text eol=crlf

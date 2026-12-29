@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-星愿提词 · 模型下载 / 校验工具
+声漾提词 Android / 星愿提词 Windows · 模型下载与校验
 --------------------------------
 模型默认从 hf-mirror.com 下载（失败时自动回退 huggingface.co），支持断点续传与 SHA-256 校验。
 用法：
@@ -110,19 +110,19 @@ def download_one(repo: str, remote: str, local: Path, size: int, sha: str, sourc
                     part.unlink(missing_ok=True)
                     raise IOError("SHA-256 校验失败")
                 part.replace(local)
-                print(f"  ✓ {local.relative_to(ROOT)} 下载完成并通过校验", flush=True)
+                print(f"  ✓ {local.relative_to(ROOT.parent)} 下载完成并通过校验", flush=True)
                 return True
             except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
                 last_error = str(exc)
                 wait = min(8, 1.5 * attempt)
                 print(f"  ! 第 {attempt} 次尝试失败（{exc}），{wait:.1f}s 后重试…", flush=True)
                 time.sleep(wait)
-    print(f"  ✗ 下载失败：{local.relative_to(ROOT)}  {last_error}", flush=True)
+    print(f"  ✗ 下载失败：{local.relative_to(ROOT.parent)}  {last_error}", flush=True)
     return False
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="下载 / 校验星愿提词的本地语音模型")
+    parser = argparse.ArgumentParser(description="下载或校验本地语音模型（默认 Windows，传入 --android 准备 Android 资源）")
     parser.add_argument("--check", action="store_true", help="只校验现有文件，不下载")
     parser.add_argument("--android", action="store_true", help="只准备 Android 包内使用的流式模型")
     parser.add_argument("--source", choices=["mirror", "huggingface"], default="mirror", help="首选下载源（默认 hf-mirror）")
@@ -130,7 +130,7 @@ def main() -> int:
     sources = ["mirror", "huggingface"] if args.source == "mirror" else ["huggingface", "mirror"]
 
     all_ok = True
-    destination = ROOT / "android/app/src/main/assets" if args.android else ROOT
+    destination = ROOT.parent / "android/app/src/main/assets" if args.android else ROOT
     for repo, remote, rel, size, sha in MODELS:
         if args.android and repo != STREAM_REPO:
             continue

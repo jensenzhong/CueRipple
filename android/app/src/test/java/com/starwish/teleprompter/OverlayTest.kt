@@ -142,8 +142,8 @@ class OverlayTest {
     }
 
     @Test fun realRecognitionUpdatesAdvanceTheOverlayAfterPausing() {
-        val text = File("../../tests/audio/demo.txt").readText().trim()
-        val table = com.starwish.teleprompter.speech.loadPinyin(File("../../web/static/pinyin-map.js").readText())
+        val text = File("../../windows/tests/audio/demo.txt").readText().trim()
+        val table = com.starwish.teleprompter.speech.loadPinyin(File("../../windows/web/static/pinyin-map.js").readText())
         val transcript = checkNotNull(javaClass.getResourceAsStream("/zipformer-demo.txt")).bufferedReader().readLines()
         val player = OverlayPlayback(text.length, true)
         val first = player.begin(true)

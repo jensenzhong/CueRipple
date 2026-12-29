@@ -1,15 +1,17 @@
-runtime/
-.venv/
+# Build output, speech models and local Python tools
+build/
+dist/
 models/
-tmp/
+.venv/
 __pycache__/
 *.pyc
-tools/e2e/node_modules/
-tools/e2e/package-lock.json
-tests/audio/*.wav
-dist/
-build/
-assets/_*
+tmp/
+
+# Windows desktop runtime, generated assets and browser tests
+windows/runtime/
+windows/assets/_*
+windows/tools/e2e/node_modules/
+windows/tools/e2e/package-lock.json
 
 # Android Studio and local credentials
 .idea/
@@ -22,6 +24,7 @@ local.properties
 *.apk
 *.aab
 *.apks
+*.apk.idsig
 *.jks
 *.keystore
 *.p12
