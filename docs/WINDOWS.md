@@ -1,6 +1,6 @@
 # 星愿提词 · Windows 桌面版
 
-[返回梦之提词 Android 首页](../README.md) · [上游仓库](https://github.com/ArcticLuckyStar/starwish-teleprompter)
+[返回声漾提词 Android 首页](../README.md) · [上游仓库](https://github.com/ArcticLuckyStar/starwish-teleprompter)
 
 下文保留上游桌面版的功能与构建说明。文中相对路径均从仓库根目录计算。
 

@@ -137,7 +137,7 @@ internal class Studio(private val app: Application, id: String) {
         val take = pending ?: return
         canRetry = false
         try {
-            savedUri = withContext(Dispatchers.IO) { saveToGallery(app.contentResolver, take) }
+            savedUri = withContext(Dispatchers.IO) { saveToGallery(app, take) }
             val next = segment.afterSave(keepPlace, offset)
             notice = when {
                 interrupted -> "第${take.part}段已保存，录制曾中断或静音，请回放检查"

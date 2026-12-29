@@ -1,6 +1,6 @@
 # 参与贡献
 
-## 梦之提词 Android
+## 声漾提词 · CueRipple for Android
 
 在 `main` 基础上创建功能或修复分支，按独立改动提交。涉及跟读或分段录制时可先看[模块说明](docs/android/ARCHITECTURE.md)，尽量补上可复现的自动化测试。提交前请按 [Android 文档](android/README.md) 运行测试和静态检查。报告问题时附系统版本、App 版本和复现步骤，并隐藏私人稿件、录音和设备标识。
 

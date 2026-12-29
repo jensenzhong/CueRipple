@@ -266,7 +266,7 @@ private fun Editor(
                     Text(stringResource(R.string.access_voice_description))
                     Spacer(Modifier.height(12.dp))
                     Text(if (connected) "选择「语音跟随」再点「开启悬浮」。关闭服务会结束当前增强悬浮，下次使用普通模式。"
-                        else "在系统设置中找到「梦之提词 · 无障碍语音悬浮」并手动开启。返回后点「开启悬浮」。")
+                        else "在系统设置中找到「${stringResource(R.string.access_voice_name)}」并手动开启。返回后点「开启悬浮」。")
                     Spacer(Modifier.height(12.dp))
                     Text("有些相机仍会独占麦克风。正式拍摄前，请先试录并回放，确认视频有人声。", color = Muted)
                 }

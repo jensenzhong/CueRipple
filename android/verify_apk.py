@@ -1,4 +1,4 @@
-"""Check the model manifest and arm64 libraries in a Starwish APK, entirely offline."""
+"""Check the model manifest and arm64 libraries in a CueRipple APK, entirely offline."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
 from hashlib import sha256

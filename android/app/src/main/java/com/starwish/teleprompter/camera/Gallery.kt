@@ -1,11 +1,12 @@
 package com.starwish.teleprompter.camera
 
-import android.content.ContentResolver
+import android.content.Context
 import android.content.ContentValues
 import android.media.*
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import com.starwish.teleprompter.R
 import java.io.File
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
@@ -17,12 +18,14 @@ internal data class Take(val video: File, val pcm: File, val skipBytes: Long, va
     }
 }
 
-internal fun saveToGallery(resolver: ContentResolver, take: Take): Uri {
+internal fun saveToGallery(context: Context, take: Take): Uri {
+    val resolver = context.contentResolver
+    val album = context.getString(R.string.app_name)
     val values = ContentValues().apply {
-        put(MediaStore.Video.Media.DISPLAY_NAME, "梦之提词_${System.currentTimeMillis()}_第${take.part}段.mp4")
+        put(MediaStore.Video.Media.DISPLAY_NAME, "${album}_${System.currentTimeMillis()}_第${take.part}段.mp4")
         put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
         if (Build.VERSION.SDK_INT >= 29) {
-            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/梦之提词")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/$album")
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
     }

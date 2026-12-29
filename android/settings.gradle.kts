@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "StarwishPrompterAndroid"
+rootProject.name = "CueRipple"
 include(":app")

@@ -1,10 +1,12 @@
-# 梦之提词
+# 声漾提词 · CueRipple
 
-**给 Android 手机用的中文离线提词器。** 说快一点、停下来，或重读一句，提词窗会根据你的声音调整阅读位置。可以在其他应用上方看稿，也可以在应用内边读边拍。
+**你说到哪，文字就跟到哪。** 声漾提词是一款 Android 中文离线提词器。你可以把稿子悬浮在相机上方，也可以在应用里边读边拍。读快一点、停下来或重读一句，提词窗会跟着你的声音调整位置。
 
-**[下载 Android 1.0.0 安装包](https://github.com/jensenzhong/mengzhi-teleprompter/releases/download/v1.0.0/mengzhi-teleprompter-arm64-v1.0.0.apk)**　·　[发布说明与校验文件](https://github.com/jensenzhong/mengzhi-teleprompter/releases/tag/v1.0.0)　·　[使用指南](android/README.md)　·　[架构与开发](docs/android/ARCHITECTURE.md)
+**[下载 Android 1.0.1 安装包](https://github.com/jensenzhong/CueRipple/releases/download/v1.0.1/CueRipple-arm64-v1.0.1.apk)**　·　[发布说明与校验文件](https://github.com/jensenzhong/CueRipple/releases/tag/v1.0.1)　·　[使用指南](android/README.md)　·　[架构与开发](docs/android/ARCHITECTURE.md)
 
 Android 8 及以上 · ARM64 · 189.65 MiB · 内置中文模型 · 无需账号或联网
+
+从「梦之提词」升级时，请直接覆盖安装。卸载会清除手机里的稿件。
 
 <p align="center">
   <img src="docs/android/follow.gif" width="460" alt="悬浮跟读演示，阅读线固定在窗口上部，已读文字淡出，下一句随进度上移">
@@ -47,11 +49,11 @@ Android 8 及以上 · ARM64 · 189.65 MiB · 内置中文模型 · 无需账号
 | --- | --- |
 | 安装、权限、拍摄与常见问题 | [Android 使用指南](android/README.md) · [版本记录](CHANGELOG.md) |
 | 语音怎么跟上稿件、如何构建 | [架构与数据流](docs/android/ARCHITECTURE.md) · [本地构建](android/README.md#电脑构建与检验) |
-| 报告问题或提交改进 | [提交 Issue](https://github.com/jensenzhong/mengzhi-teleprompter/issues/new) · [贡献指南](CONTRIBUTING.md) |
+| 报告问题或提交改进 | [提交 Issue](https://github.com/jensenzhong/CueRipple/issues/new) · [贡献指南](CONTRIBUTING.md) |
 | 使用 Windows 桌面版 | [星愿提词上游仓库](https://github.com/ArcticLuckyStar/starwish-teleprompter) · [桌面版说明](docs/WINDOWS.md) |
 
 ## 致谢与许可
 
-梦之提词由 [jensenzhong](https://github.com/jensenzhong) 独立维护，基于北极幸运星 Arctic Lucky Star 的 [星愿提词](https://github.com/ArcticLuckyStar/starwish-teleprompter) 开发。感谢原作者开源桌面端的文稿对齐逻辑、拼音表和测试样稿。Android 版在 Kotlin 中移植了跟读算法，并新增手机端稿件库、悬浮窗和拍摄流程。
+声漾提词由 [jensenzhong](https://github.com/jensenzhong) 独立维护，基于北极幸运星 Arctic Lucky Star 的 [星愿提词](https://github.com/ArcticLuckyStar/starwish-teleprompter) 开发。感谢原作者开源桌面端的文稿对齐逻辑、拼音表和测试样稿。Android 版在 Kotlin 中移植了跟读算法，并新增手机端稿件库、悬浮窗和拍摄流程。
 
 源代码沿用 [MIT 许可](LICENSE)，保留上游版权声明和提交历史。语音模型与其他组件遵循[各自的许可](android/THIRD_PARTY.md)。

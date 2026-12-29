@@ -2,7 +2,7 @@
 
 [项目首页](../../README.md) · [本地构建与测试](../../android/README.md#电脑构建与检验) · [贡献指南](../../CONTRIBUTING.md)
 
-梦之提词复用星愿提词的[拼音表](../../web/static/pinyin-map.js)和[跟读示例](../../tests/audio/demo.txt)，将[桌面版对齐算法](../../frontend-src/03-align.js)移植到 Kotlin。编辑器、系统悬浮窗、相机和相册保存都在 Android 端实现。两端各自保存稿件，当前没有跨设备同步。
+声漾提词复用星愿提词的[拼音表](../../web/static/pinyin-map.js)和[跟读示例](../../tests/audio/demo.txt)，将[桌面版对齐算法](../../frontend-src/03-align.js)移植到 Kotlin。编辑器、系统悬浮窗、相机和相册保存都在 Android 端实现。两端各自保存稿件，当前没有跨设备同步。
 
 ## 一段话如何带动阅读线
 
